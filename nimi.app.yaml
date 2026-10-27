@@ -28,7 +28,6 @@ storage_policy:
 metadata:
   summary: 让你的 Nimi Agent 监控预测市场、执行受约束策略并管理订单与持仓。
   icon: assets/app-icon.png
-  readme: README.md
   release_notes: RELEASE_NOTES.md
   author: Nimi Team
 local_development:
