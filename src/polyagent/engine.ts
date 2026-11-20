@@ -455,7 +455,7 @@ export class PolyEngine {
           await this.modify(w => {
             w.running = false;
             w.armedAt = null;
-            event(w, 'stop', '评审结果尚未确认，策略已停止。请先核对决定和账本。');
+            event(w, 'stop', '本轮评审未完成，策略已停止。请先核对决定和账本。');
           });
           throw error;
         }
@@ -628,12 +628,12 @@ export class PolyEngine {
         const run = await this.services.agentWork.get(scope);
         this.check(epoch);
         if (['succeeded', 'failed', 'cancelled'].includes(run.state)) {
-          if (run.state !== 'succeeded' || !id)
-            throw new Error(
-              run.state === 'succeeded'
-                ? 'Agent 未保存有效决定，本轮不交易'
-                : `Agent 评估未完成：${run.message || run.state}`,
-            );
+          if (run.state !== 'succeeded') {
+            const outcome = run.state === 'cancelled' ? 'Agent 评估已取消' : 'Agent 评估失败';
+            const details = [run.message, run.reasonCode].filter(Boolean).join(' · ');
+            throw new Error(details ? `${outcome}（${details}）` : outcome);
+          }
+          if (!id) throw new Error('Agent 未保存有效决定，本轮不交易');
           await this.modify((w) => {
             const d = w.decisions.find((d) => d.id === id)!;
             d.complete = true;

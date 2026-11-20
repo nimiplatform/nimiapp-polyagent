@@ -179,7 +179,7 @@ test('stopping during an account check prevents a pending start from re-arming',
 });
 test('failed Agent terminal result keeps the draft decision and places no order', async () => {
   const x = setup();
-  x.services.agentWork.get = async () => ({ state: 'failed', message: 'model failed' }) as never;
+  x.services.agentWork.get = async () => ({ state: 'failed', message: '', reasonCode: 'AI_STREAM_BROKEN' }) as never;
   await x.engine.initialize();
   await x.engine.modify((w) => {
     w.agentBinding = 'binding';
@@ -188,6 +188,7 @@ test('failed Agent terminal result keeps the draft decision and places no order'
   await x.engine.scan(true);
   assert.equal(x.engine.workspace!.paper.orders.length, 0);
   assert.equal(x.engine.workspace!.decisions[0].complete, false);
+  assert.match(x.engine.error, /评估失败（AI_STREAM_BROKEN）/);
   x.engine.dispose();
 });
 test('Agent busy in another App does not cancel it or produce a trade', async () => {
