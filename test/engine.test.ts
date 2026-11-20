@@ -91,6 +91,26 @@ test('a persisted Agent decision produces a constrained paper entry and can be e
   assert.equal(x.engine.workspace!.paper.positions[0].shares, 0);
   x.engine.dispose();
 });
+test('a lost tool acknowledgement retains an incomplete decision and disarms future scans', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const x = setup();
+  t.after(() => x.engine.dispose());
+  let submissions = 0;
+  x.services.agentWork.submitToolResult = async () => {
+    submissions++;
+    throw new Error('connection lost before acknowledgement');
+  };
+  await x.engine.initialize();
+  await x.engine.modify(w => { w.agentBinding = 'binding'; w.running = true; });
+  await x.engine.scan(true);
+  assert.equal(x.store.value!.decisions.length, 1);
+  assert.equal(x.store.value!.decisions[0].complete, false);
+  assert.equal(x.store.value!.running, false);
+  assert.equal(x.store.value!.paper.orders.length, 0);
+  t.mock.timers.tick(86_400_000);
+  assert.equal(submissions, 1);
+});
+
 test('storage failure before order creation prevents a simulated or live effect', async () => {
   const x = setup();
   await x.engine.initialize();

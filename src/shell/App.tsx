@@ -1,6 +1,7 @@
 import { WorkbenchRuntimeGate } from '../workbench-core/index.js';
 import { NimiToaster } from '@nimiplatform/kit/ui';
-import { PolyAgentApp } from '../polyagent/App.js';
+import { PolyAgentApp, type WorkbenchCall } from '../polyagent/App.js';
+import { invoke } from '@nimiplatform/kit/shell/renderer/bridge';
 import {
   appTitle,
   clearTargetRuntimeGate,
@@ -8,6 +9,9 @@ import {
   targetRuntimeGateCopy,
   targetRuntimeGateErrorMessage,
 } from './workbench-target-adapter.js';
+
+const desktopCall: WorkbenchCall = async <T,>(name: string, payload: Record<string, unknown> = {}) =>
+  (await invoke(`polyagent.${name}`, payload)) as T;
 
 export function App() {
   return (
@@ -19,7 +23,7 @@ export function App() {
         clear={clearTargetRuntimeGate}
         toErrorMessage={targetRuntimeGateErrorMessage}
       >
-        <PolyAgentApp />
+        <PolyAgentApp call={desktopCall} />
       </WorkbenchRuntimeGate>
       <NimiToaster />
     </>

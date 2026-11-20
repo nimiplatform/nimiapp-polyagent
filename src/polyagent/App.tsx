@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, OverlayShell } from '@nimiplatform/kit/ui';
-import { invoke } from '@nimiplatform/kit/shell/renderer/bridge';
 import {
   Activity,
   ArrowUpRight,
@@ -74,10 +73,9 @@ function remaining(s: string) {
 }
 const price = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : `${(v * 100).toFixed(1)}¢`;
-async function call<T = unknown>(name: string, payload: Record<string, unknown> = {}): Promise<T> {
-  return (await invoke(`polyagent.${name}`, payload)) as T;
-}
-export function PolyAgentApp() {
+export type WorkbenchCall = <T = unknown>(name: string, payload?: Record<string, unknown>) => Promise<T>;
+
+export function PolyAgentApp({ call, paperOnly = false }: { call: WorkbenchCall; paperOnly?: boolean }) {
   const [snapshot, setSnapshot] = useState<EngineSnapshot | null>(null),
     [view, setView] = useState<View>('desk'),
     [selected, setSelected] = useState<string | null>(null),
@@ -110,7 +108,7 @@ export function PolyAgentApp() {
       alive = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [call]);
   const run = async (name: string, payload: Record<string, unknown> = {}) => {
     setPending(name);
     setError('');
@@ -142,7 +140,7 @@ export function PolyAgentApp() {
       <div className="pa-loading">
         <Brand />
         <h1>打开你的交易工作台</h1>
-        <p>{error || '正在通过 Nimi 读取本机账本…'}</p>
+        <p>{error || '正在读取当前应用的账本…'}</p>
         {error && (
           <Button
             onClick={() =>
@@ -732,6 +730,8 @@ export function PolyAgentApp() {
         {view === 'settings' && (
           <Settings
             key={`${w.mode}:${w.agentBinding}`}
+            call={call}
+            paperOnly={paperOnly}
             workspace={w}
             snapshot={s}
             busy={busy}
@@ -826,11 +826,15 @@ function Empty({
   );
 }
 function Settings({
+  call,
+  paperOnly,
   workspace: w,
   snapshot: s,
   busy,
   run,
 }: {
+  call: WorkbenchCall;
+  paperOnly: boolean;
   workspace: Workspace;
   snapshot: EngineSnapshot;
   busy: boolean;
@@ -946,7 +950,7 @@ function Settings({
             </select>
           </label>
           {s.agentError && <p className="pa-form-error">{s.agentError}</p>}
-          <div className="pa-mode-picker">
+          {!paperOnly && <div className="pa-mode-picker">
             <label>
               <input
                 type="radio"
@@ -991,7 +995,7 @@ function Settings({
                 <small>私钥留在钱包中，每次签名由你确认</small>
               </span>
             </label>
-          </div>
+          </div>}
           <label className="pa-check">
             <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
             将订单变化发送到 Nimi Home
@@ -1128,12 +1132,14 @@ function Settings({
             )}
             {signingMethod === 'wallet' && (
               <WalletConnection
+                call={call}
                 enabled={Boolean(w.connectionRef && w.signingMethod === 'wallet')}
                 busy={busy}
                 running={w.running}
               />
             )}
             <ExecutorSetup
+              call={call}
               workspace={w}
               busy={busy}
               status={s.executor}
@@ -1229,10 +1235,12 @@ function Settings({
 }
 
 function WalletConnection({
+  call,
   enabled,
   busy,
   running,
 }: {
+  call: WorkbenchCall;
   enabled: boolean;
   busy: boolean;
   running: boolean;
@@ -1318,11 +1326,13 @@ type ExecutorInfo = {
   };
 };
 function ExecutorSetup({
+  call,
   workspace: w,
   busy,
   status,
   onLoaded,
 }: {
+  call: WorkbenchCall;
   workspace: Workspace;
   busy: boolean;
   status: EngineSnapshot['executor'];

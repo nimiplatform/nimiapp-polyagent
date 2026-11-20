@@ -14,6 +14,9 @@
   },
   "scripts": {
     "dev": "nimi-app dev --shell electron",
+    "dev:web": "nimi-app dev --platform web",
+    "dev:web-renderer": "vite --config vite.web.config.ts",
+    "build:web:release": "tsc --noEmit && vite build --config vite.web.config.ts --mode web-release",
     "dev:renderer": "vite --host 127.0.0.1 --port 1524 --strictPort",
     "dev:shell": "nimi-app dev",
     "dev:electron": "nimi-app dev --shell electron",
@@ -39,7 +42,7 @@
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@napi-rs/keyring": "2.1.0",
     "@nimiplatform/kit": "^0.24.0-rc.16",
-    "@nimiplatform/sdk": "^0.24.0-rc.10",
+    "@nimiplatform/sdk": "^0.24.0-rc.11",
     "@polymarket/bindings": "0.11.0",
     "@polymarket/client": "0.11.0",
     "decimal.js": "^10.6.0",

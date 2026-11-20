@@ -1,5 +1,6 @@
 app_id: nimi.polyagent
 display_name: PolyAgent
+public_slug: polyagent
 version: 0.1.0
 profile: standalone
 manifest_role: submitted-input
@@ -31,5 +32,13 @@ metadata:
   release_notes: RELEASE_NOTES.md
   author: Nimi Team
 local_development:
+  web:
+    origin: https://127.0.0.1:4544
+    redirect_uri: https://127.0.0.1:4544/
+    client_id: nimi.polyagent.web.dev
+    realm_environment_id: production
+    realm_url: https://realm.nimi.ai
+    official_web_url: https://nimi.ai
+    command: pnpm run dev:web-renderer
   electron:
     renderer_origin: http://127.0.0.1:1524

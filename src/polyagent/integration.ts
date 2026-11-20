@@ -74,7 +74,7 @@ export function unpackIntegrationResult(resultJson: string): unknown {
 }
 /** Never resend. A call ID is persisted before awaiting its terminal result. */
 export async function invokeIntegration(
-  client: NimiLocalAppIntegrationClient,
+  client: Pick<NimiLocalAppIntegrationClient, 'invoke' | 'getCall' | 'cancelCall'>,
   targetRef: string,
   operation: string,
   input: unknown,

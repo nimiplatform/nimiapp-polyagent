@@ -1,7 +1,6 @@
 import { Decimal } from 'decimal.js';
 import { z } from 'zod';
-import type { NimiElectronAppBusinessServices } from '@nimiplatform/kit/shell/electron/main';
-import type { NimiLocalAppAgentReference, NimiIntegrationTarget } from '@nimiplatform/sdk/app';
+import type { NimiAppRuntimeClient, NimiLocalAppAgentReference, NimiIntegrationTarget } from '@nimiplatform/sdk/app';
 import {
   iso,
   uid,
@@ -51,6 +50,10 @@ export type EngineSnapshot = {
   connectionError: string;
   quotes: Record<string, Quote>;
 };
+type EngineServices = Pick<NimiAppRuntimeClient, 'agentWork' | 'storage' | 'activity'> & {
+  integration?: NimiAppRuntimeClient['integration'];
+};
+
 export class PolyEngine {
   workspace: Workspace | null = null;
   agents: NimiLocalAppAgentReference[] = [];
@@ -71,9 +74,9 @@ export class PolyEngine {
   private controller?: AbortController;
   private work?: { agentHandle: NimiLocalAppAgentReference['agentHandle']; executionId: string };
   constructor(
-    readonly services: NimiElectronAppBusinessServices,
+    readonly services: EngineServices,
     readonly data: MarketData = new PolymarketData(),
-    readonly store: WorkspaceStore = new NimiWorkspaceStore(services.storage),
+    readonly store: WorkspaceStore = new NimiWorkspaceStore(services.storage, !services.integration),
   ) {}
   snapshot(): EngineSnapshot {
     return structuredClone({
@@ -98,6 +101,10 @@ export class PolyEngine {
     if (!this.workspace) throw new Error('账本尚未就绪');
     return this.workspace;
   }
+  private get tradingIntegration() {
+    if (!this.services.integration) throw new Error('请在桌面端管理实盘交易连接');
+    return this.services.integration;
+  }
   private boundWallet() {
     const address = walletAddressSchema.safeParse(this.state().live.walletAddress);
     if (!address.success) throw new Error('实盘账本尚未绑定钱包，请先读取交易账户');
@@ -107,6 +114,8 @@ export class PolyEngine {
     return (this.loaded ??= (async () => {
       const stored = await this.store.load();
       this.check();
+      if (!this.services.integration && stored?.mode === 'live')
+        throw new Error('此账本处于实盘模式，请在桌面端核对。');
       this.workspace = stored ?? newWorkspace();
       if (stored) {
         this.workspace.running = false;
@@ -131,7 +140,19 @@ export class PolyEngine {
       const stopRevision = this.stopRevision;
       const next = structuredClone(this.state());
       fn(next);
-      await this.store.save(next);
+      try {
+        await this.store.save(next);
+      } catch (error) {
+        if (!this.services.integration && this.alive && this.workspace) {
+          this.workspace.running = false;
+          this.workspace.armedAt = null;
+          this.error = '未能确认账本写入，已停止此页的策略。请断开后重新连接并核对账本。';
+          const work = this.work;
+          this.dispose();
+          if (work) void this.services.agentWork.cancel(work).catch(() => undefined);
+        }
+        throw error;
+      }
       this.check();
       // A save already in flight cannot restore permission revoked by stop().
       if (stopRevision !== this.stopRevision) {
@@ -154,10 +175,12 @@ export class PolyEngine {
           this.agentError = '';
         })
         .catch((e) => {
-          if (this.alive) this.agentError = message(e);
+          if (this.alive) this.agentError = e?.reasonCode === 'LOCAL_APP_OPERATION_UNSUPPORTED'
+            ? '请更新主电脑的 Nimi Runtime 后重新连接。当前版本尚不支持此来源的 Agent 工作。'
+            : message(e);
         }),
       this.services.integration
-        .listConnections()
+        ?.listConnections()
         .then((rows) => {
           this.check();
           this.connections = rows.filter(compatible);
@@ -189,6 +212,7 @@ export class PolyEngine {
       })
       .strict();
     const config = schema.parse(input);
+    if (!this.services.integration && config.mode !== 'paper') throw new Error('网页版只支持模拟交易');
     if (config.mode === 'live' && !config.signingMethod)
       throw new Error('请选择私钥或钱包签名方式');
     if (this.busy || this.state().running) throw new Error('先停止策略再修改设置');
@@ -222,7 +246,7 @@ export class PolyEngine {
     if (!target || !target.permittedOperations.includes('polyagent.account'))
       throw new Error('请在 Nimi 的 Integration 管理中允许读取执行器账户');
     const account = accountSchema.parse(
-      await invokeIntegration(this.services.integration, w.connectionRef, 'polyagent.account', {}),
+      await invokeIntegration(this.tradingIntegration, w.connectionRef, 'polyagent.account', {}),
     );
     this.check();
     if (w.signingMethod && account.signingMethod !== w.signingMethod) {
@@ -268,7 +292,7 @@ export class PolyEngine {
     }
     const epoch = this.epoch;
     const raw = await invokeIntegration(
-      this.services.integration,
+      this.tradingIntegration,
       w.connectionRef,
       `polyagent.wallet.${operation}`,
       {},
@@ -384,7 +408,7 @@ export class PolyEngine {
     this.controller = signal;
     try {
       this.stage = '核对订单与持仓';
-      await this.reconcileAll();
+      if (this.services.integration) await this.reconcileAll();
       this.check(epoch);
       await this.updatePositions(trade && this.state().running, epoch);
       this.check(epoch);
@@ -418,7 +442,23 @@ export class PolyEngine {
           continue;
         if (reviewed++ >= this.state().policy.maxCandidatesPerScan) break;
         this.stage = `${this.state().agentName || 'Agent'} 正在评估`;
-        const decision = await this.review(m, q, epoch);
+        let decision: Decision | null;
+        try {
+          decision = await this.review(m, q, epoch);
+        } catch (error) {
+          this.check(epoch);
+          if (this.state().mode !== 'paper') throw error;
+          // An unanswered start or tool submission may already have taken effect.
+          this.stopRevision++;
+          this.state().running = false;
+          this.state().armedAt = null;
+          await this.modify(w => {
+            w.running = false;
+            w.armedAt = null;
+            event(w, 'stop', '评审结果尚未确认，策略已停止。请先核对决定和账本。');
+          });
+          throw error;
+        }
         this.check(epoch);
         if (decision?.complete && decision.action === 'buy' && this.state().running) {
           const fresh = await this.data.market(m.id, m.tokenId);
@@ -524,7 +564,11 @@ export class PolyEngine {
           },
         ],
       },
+    }).catch((error: unknown) => {
+      if ((error as { reasonCode?: string } | null)?.reasonCode === 'AGENT_BUSY') return null;
+      throw error;
     });
+    if (!started) return null;
     const scope = { agentHandle: agent.agentHandle, executionId: started.executionId };
     this.work = scope;
     if (epoch !== this.epoch || !this.alive) {
@@ -679,7 +723,7 @@ export class PolyEngine {
       try {
         this.check(epoch);
         const raw = await invokeIntegration(
-          this.services.integration,
+          this.tradingIntegration,
           ref,
           'polyagent.order.submit',
           {
@@ -745,7 +789,7 @@ export class PolyEngine {
     for (const order of this.state().live.orders.filter(inflight)) {
       if (!order.executorRef) continue;
       const raw = await invokeIntegration(
-        this.services.integration,
+        this.tradingIntegration,
         order.executorRef,
         'polyagent.order.get',
         { submissionId: order.submissionId, walletAddress: this.boundWallet() },
@@ -758,7 +802,7 @@ export class PolyEngine {
     const o = this.state().live.orders.find((o) => o.id === id);
     if (!o?.executorRef) throw new Error('原交易连接不存在');
     const raw = await invokeIntegration(
-      this.services.integration,
+      this.tradingIntegration,
       o.executorRef,
       'polyagent.order.cancel',
       { submissionId: o.submissionId, walletAddress: this.boundWallet() },
@@ -829,7 +873,7 @@ export class PolyEngine {
       });
     try {
       const raw = await invokeIntegration(
-        this.services.integration,
+        this.tradingIntegration,
         ref,
         query ? 'polyagent.position.redemption' : 'polyagent.position.redeem',
         query

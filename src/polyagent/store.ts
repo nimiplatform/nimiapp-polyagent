@@ -1,4 +1,4 @@
-import type { NimiElectronAppBusinessServices } from '@nimiplatform/kit/shell/electron/main';
+import type { NimiAppRuntimeClient } from '@nimiplatform/sdk/app';
 import { validateWorkspace, type Workspace } from './model.js';
 export interface WorkspaceStore {
   load(): Promise<Workspace | null>;
@@ -6,7 +6,11 @@ export interface WorkspaceStore {
 }
 const file = 'polyagent/workspace.json';
 export class NimiWorkspaceStore implements WorkspaceStore {
-  constructor(readonly storage: NimiElectronAppBusinessServices['storage']) {}
+  private revision?: string;
+  constructor(
+    readonly storage: Pick<NimiAppRuntimeClient['storage'], 'assets'>,
+    private readonly checkRevision = false,
+  ) {}
   async load() {
     const entries = await this.storage.assets.list({ prefix: 'polyagent/', pageSize: 10 });
     if (!entries.assets.some((a) => a.relativePath === file)) {
@@ -28,16 +32,21 @@ export class NimiWorkspaceStore implements WorkspaceStore {
       all.set(c, offset);
       offset += c.length;
     }
-    return validateWorkspace(JSON.parse(new TextDecoder().decode(all)));
+    const workspace = validateWorkspace(JSON.parse(new TextDecoder().decode(all)));
+    this.revision = result.asset.sha256;
+    return workspace;
   }
   async save(value: Workspace) {
     const bytes = new TextEncoder().encode(JSON.stringify(value));
     if (bytes.length > 16 * 1024 * 1024) throw new Error('账本空间已满，停止增加订单并导出记录');
-    await this.storage.assets.write({
+    const saved = await this.storage.assets.write({
       relativePath: file,
       body: bytes,
       mediaType: 'application/json',
-      overwrite: true,
+      ...(this.checkRevision && this.revision
+        ? { expectedSha256: this.revision }
+        : { overwrite: !this.checkRevision }),
     });
+    this.revision = saved.sha256;
   }
 }

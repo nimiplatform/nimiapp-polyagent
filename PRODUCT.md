@@ -4,7 +4,7 @@
 
 ## Platform
 
-web — a desktop application rendered with React inside Nimi-supervised Electron.
+The desktop application runs in Nimi-supervised Electron. A separate browser candidate hosts the paper workbench and connects to the user’s primary Runtime through an admitted Web source. The desktop host owns executor configuration, observation and live signing.
 
 ## Stack
 

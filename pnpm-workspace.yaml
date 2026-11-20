@@ -3,3 +3,5 @@ packages:
 allowBuilds:
   esbuild: true
   protobufjs: true
+overrides:
+  '@nimiplatform/sdk': file:.nimi/local/packages/nimiplatform-sdk-0.24.0-rc.11.tgz

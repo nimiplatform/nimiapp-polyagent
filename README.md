@@ -1,10 +1,21 @@
-Current development dependencies are SDK 0.24.0-rc.10, Kit/native 0.24.0-rc.16, App Tools 0.16.0-rc.10, Nimi Coding 0.7.0, Electron 45.4.1, and Vite 8.3.8. The checked-in pnpm lock resolves these packages from the public registry. Run `pnpm install --frozen-lockfile`, `pnpm exec nimi-app check`, then `pnpm dev` with a matching Nimi Runtime and Home. App version (`0.1.0`) and published PC Catalog release remain unchanged; Android is not released. Home uses the App-owned root `NIMI_APP.md`; this README remains developer documentation.
+# PolyAgent
 
-Upgrade & Windows verification (2026-11-20): clean public-registry `pnpm install --frozen-lockfile`, `nimi-app sync`, `nimi-app check`, `nimi-app check --production`, `pnpm typecheck`, `nimi-app test` (72/72), renderer/Electron/executor builds, and `windows-x86_64` production `build` & `pack` (`nimi.polyagent-0.1.0-windows-x86_64.nimiapp` with unpacked native `.node`/`.dll` bindings) all passed. Desktop-supervised Windows Electron verification through Nimi Home verified protected session binding, live Polymarket scanning (43 markets), Nimi Agent `agent.work` review (`record_market_decision`), $5 simulated paper buy against observed orderbook depth, clean stop, and cold-restart paper ledger readback without auto-arming. Hosted Web release is currently blocked by a Nimi platform gap: the 8 `agent.work` RPCs are not yet admitted on Runtime's remote-access carrier or exposed on SDK `NimiAppRuntimeClient`, while OS Keychain custody and local MCP executor lifecycle remain strictly desktop-only. macOS 0.24 packaging/launch, Catalog installation of this commit, real live order placement, and hosted Web remain `NOT-VERIFIED`.
+## Web paper-trading candidate
+
+The browser workbench uses the user's primary Nimi Runtime, the appointed Agent and the same paper strategy as the desktop App. The development candidate uses SDK `0.24.0-rc.11`, public Kit `0.24.0-rc.16` and App Tools `0.16.0-rc.10`. The SDK is currently a local tarball. Copy the candidate archive to `.nimi/local/packages/nimiplatform-sdk-0.24.0-rc.11.tgz`, run `pnpm install --frozen-lockfile`, then `pnpm exec nimi-app check` and `pnpm typecheck`.
+
+The proposed development source is `https://127.0.0.1:4544` with root callback and client ID `nimi.polyagent.web.dev`. Registry review and first confirmation in Home are required for protected work. Set `NIMI_WEB_TLS_CERT` and `NIMI_WEB_TLS_KEY` to your browser-trusted certificate and key for this address and run `pnpm dev:web`. On a compatible primary PC, the ordinary App connection supplies all eight Agent Work operations. Direct hosts predating this change can return `LOCAL_APP_OPERATION_UNSUPPORTED`.
+
+Set `NIMI_WEB_VERSION` to the intended Web version and `NIMI_WEB_ARCHIVE` to a ZIP path outside `dist-web`, then run `pnpm build:web:release`. The result targets the reserved product slug `polyagent`. A public release needs a publicly resolved SDK, an admitted source and approved bundle, and a publicly obtainable compatible host. Remove the SDK tarball override and regenerate and verify the public lockfile at that point. The official login page currently declines the development source. Formal Web Agent review, resulting ledger effects and same-source reconnect remain `NOT-VERIFIED`.
+
+The paper ledger uses Nimi App storage for this account and registered source. Keep one working session open when running a strategy. Web Locks allow one workbench per browser origin. Writes replace only the revision this workbench actually read. A conflicting or unconfirmed Web write stops the local engine and requires reconnecting to inspect the saved ledger. Device and browser connection loss ends the current engine. Explicitly restart the strategy after inspecting its restored ledger.
+
+## Desktop baseline
+
+Upgrade & Windows verification (2026-11-20): clean public-registry `pnpm install --frozen-lockfile`, `nimi-app sync`, `nimi-app check`, `nimi-app check --production`, `pnpm typecheck`, `nimi-app test` (72/72), renderer/Electron/executor builds, and `windows-x86_64` production `build` & `pack` (`nimi.polyagent-0.1.0-windows-x86_64.nimiapp` with unpacked native `.node`/`.dll` bindings) all passed. Desktop-supervised Windows Electron verification through Nimi Home verified protected session binding, live Polymarket scanning (43 markets), Nimi Agent `agent.work` review (`record_market_decision`), $5 simulated paper buy against observed orderbook depth, clean stop, and cold-restart paper ledger readback without auto-arming. This is the recorded rc.10 Windows run.
 
 [App introduction and usage](NIMI_APP.md)
 
-# PolyAgent
 
 > A personal Polymarket research and trading assistant powered by Nimi Agents and local risk boundaries.
 
