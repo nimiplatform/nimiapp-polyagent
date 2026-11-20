@@ -14,6 +14,6 @@ Relaunching does not automatically re-arm trading. Review the current mode and p
 
 ## Data and requirements
 
-Market and account access require the relevant external services. Nimi manages the Agent and AI resources; analysis follows its selected Local or Cloud configuration. Signing happens in the configured executor or wallet, and private keys are not placed in Agent prompts or the App ledger.
+Market and account access require the relevant external services. Nimi manages the Agent and AI resources; analysis follows its selected Local or Cloud configuration. Signing happens in the configured executor or wallet, and private keys are not placed in Agent prompts or the App ledger. PolyAgent currently runs as a Desktop App through Nimi Home; direct private-key import uses macOS Keychain on macOS, while paper trading runs on desktop without connecting a wallet or spending real funds.
 
 This is an experimental research and trading tool. Review results yourself and use paper trading before considering live execution. For help, contact the App provider with the mode and error details, excluding account secrets.
