@@ -46,7 +46,7 @@ function setup() {
         {
           callId: 'c1',
           name: 'record_market_decision',
-          argumentsJson: JSON.stringify({ action: 'buy', reason: 'Controlled unit-test decision' }),
+          argumentsJson: JSON.stringify({ action: 'buy', reason: 'Controlled unit-test decision', ruleNumber: 0 }),
         },
       ],
       submitToolResult: async () => {
@@ -91,6 +91,82 @@ test('a persisted Agent decision produces a constrained paper entry and can be e
   assert.equal(x.engine.workspace!.paper.positions[0].shares, 0);
   x.engine.dispose();
 });
+test('a cited rule is resolved from this market, with hold and its original wording preserved', async t => {
+  const x = setup();
+  t.after(() => x.engine.dispose());
+  const [market] = await x.data.scan();
+  market.description = 'Use the official final result.\r\n\r\nPostponements: keep the original date.';
+  let source = '';
+  let submitted = false;
+  x.services.agentWork.start = async input => {
+    source = input.work.sources.find(value => value.sourceId === 'rules')!.content;
+    return { executionId: 'exec' };
+  };
+  x.services.agentWork.listToolCalls = async scope => [{
+    executionId: scope.executionId, callId: 'c1', name: 'record_market_decision',
+    argumentsJson: JSON.stringify({ action: 'hold', reason: '先观察比赛安排', ruleNumber: 2 }),
+  }];
+  x.services.agentWork.submitToolResult = async input => {
+    submitted = !input.isError && Boolean(JSON.parse(input.resultJson).decisionId);
+    return { callId: input.callId };
+  };
+  await x.engine.initialize();
+  await x.engine.modify(w => { w.agentBinding = 'binding'; w.running = true; });
+  await x.engine.scan(true);
+  assert.equal(source, '[1] Use the official final result.\n[2] Postponements: keep the original date.');
+  assert.equal(submitted, true);
+  const [decision] = x.store.value!.decisions;
+  assert.equal(decision.action, 'hold');
+  assert.equal(decision.complete, true);
+  assert.equal(decision.evidence, 'Postponements: keep the original date.');
+  assert.equal(x.store.value!.paper.orders.length, 0);
+});
+
+test('a market without rule text can be recorded as hold without inventing a citation', async t => {
+  const x = setup();
+  t.after(() => x.engine.dispose());
+  const [market] = await x.data.scan();
+  market.description = '';
+  let source = '';
+  x.services.agentWork.start = async input => {
+    source = input.work.sources.find(value => value.sourceId === 'rules')!.content;
+    return { executionId: 'exec' };
+  };
+  x.services.agentWork.listToolCalls = async scope => [{
+    executionId: scope.executionId, callId: 'c1', name: 'record_market_decision',
+    argumentsJson: JSON.stringify({ action: 'hold', reason: '缺少结算规则', ruleNumber: 0 }),
+  }];
+  await x.engine.initialize();
+  await x.engine.modify(w => { w.agentBinding = 'binding'; w.running = true; });
+  await x.engine.scan(true);
+  assert.equal(source, '该市场未提供结算规则原文。');
+  const [decision] = x.store.value!.decisions;
+  assert.equal(decision.complete, true);
+  assert.equal(decision.action, 'hold');
+  assert.equal(decision.evidence, undefined);
+  assert.equal(x.store.value!.paper.orders.length, 0);
+});
+
+test('a reference outside the supplied rules returns a tool error and writes no decision', async t => {
+  const x = setup();
+  t.after(() => x.engine.dispose());
+  let rejected = false;
+  x.services.agentWork.listToolCalls = async scope => [{
+    executionId: scope.executionId, callId: 'c1', name: 'record_market_decision',
+    argumentsJson: JSON.stringify({ action: 'buy', reason: '检查通过', ruleNumber: 99 }),
+  }];
+  x.services.agentWork.submitToolResult = async input => {
+    rejected = input.isError && JSON.parse(input.resultJson).error.includes('规则编号');
+    return { callId: input.callId };
+  };
+  await x.engine.initialize();
+  await x.engine.modify(w => { w.agentBinding = 'binding'; w.running = true; });
+  await x.engine.scan(true);
+  assert.equal(rejected, true);
+  assert.equal(x.store.value!.decisions.length, 0);
+  assert.equal(x.store.value!.paper.orders.length, 0);
+});
+
 test('a lost tool acknowledgement retains an incomplete decision and disarms future scans', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const x = setup();

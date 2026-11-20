@@ -687,7 +687,7 @@ export function PolyAgentApp({ call, paperOnly = false }: { call: WorkbenchCall;
                     </h3>
                     <p>{d.reason}</p>
                     <details>
-                      <summary>查看当时的策略与盘口</summary>
+                      <summary>{d.evidence ? '查看策略、盘口与引用的规则' : '查看当时的策略与盘口'}</summary>
                       <dl className="pa-detail-facts">
                         <div>
                           <dt>单笔上限</dt>
@@ -701,6 +701,12 @@ export function PolyAgentApp({ call, paperOnly = false }: { call: WorkbenchCall;
                           <dt>数据读取</dt>
                           <dd>{when(d.quote.observedAt)}</dd>
                         </div>
+                        {d.evidence && (
+                          <div>
+                            <dt>结算规则原文</dt>
+                            <dd>{d.evidence}</dd>
+                          </div>
+                        )}
                       </dl>
                     </details>
                   </article>

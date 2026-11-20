@@ -14,7 +14,7 @@ Relaunching does not automatically re-arm trading. Review the current mode and p
 
 ## Browser paper trading
 
-The browser version is a development candidate awaiting source admission. Once admitted, sign in with your Nimi account and confirm the source in Home on your primary PC. Appoint your Agent and set your paper limits before starting the strategy. Keep the connected page open. The browser uses public market data and virtual funds. Observation, wallets and live execution are desktop features.
+The browser candidate is available through its approved development source. Sign in with your Nimi account and confirm the source in Home on your primary PC. Appoint your Agent and set your paper limits before starting the strategy. Keep the connected page open. The browser uses public market data and virtual funds. Observation, wallets and live execution are desktop features.
 
 Reopen the same Web source with the same account and primary PC to read your decisions, orders and positions. The strategy starts stopped. The desktop App has its own registered storage scope.
 
