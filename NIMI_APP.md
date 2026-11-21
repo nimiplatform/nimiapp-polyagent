@@ -1,25 +1,39 @@
-# PolyAgent
+# PolyAgent 使用指南
 
-PolyAgent helps you research Polymarket markets, review an Agent's analysis and track strategies, orders and positions. Start with paper trading to explore the workflow without spending real funds.
+PolyAgent 是一款运行在 Nimi 桌面端的 Polymarket 预测市场研究与受约束交易助理。你可以任命一位已有的 Nimi Agent 审查候选市场与结算规则，由本地确定性策略内核把关价格、流动性与资金上限，并从零资金的**模拟交易**开始完整推演扫描、评估、下单、持仓与退出流程。
 
-## Get started
+---
 
-Open the desktop App from Nimi Home and keep Nimi running. Appoint a Nimi Agent, scan markets and inspect the market rules and analysis before choosing a strategy.
+## 核心功能与开始使用
 
-- **Paper trading** uses a virtual ledger. Simulated fills and fees are assumptions, not exchange results.
-- **Observation** reads a connected account without executing trades.
-- **Live trading** sends real orders and must be enabled separately with a configured executor or wallet and explicit limits.
+1. **从 Nimi Home 启动**：保持本机 Nimi Home 与 Runtime 运行，在桌面端打开 PolyAgent（支持 macOS Apple Silicon 与 Windows x64）。
+2. **任命助理与设定边界**：前往**策略与连接**，选择一位已有的 Nimi Agent，核对默认策略规则（入场价区间、距到期窗口、最低流动性、最大买卖价差、单笔与总敞口上限、止盈止损参数）并保存。
+3. **扫描与核查市场**：在**交易工作台**点击**扫描市场**，查看近到期候选市场的实时卖盘/买盘深度、24 小时成交额、确定性风控检查结果与完整结算规则。
+4. **启动模拟策略与复盘**：在默认的**模拟交易**模式（100 美元虚拟资金）下启动策略。通过规则检查的候选会交由所任命 Agent 评估，并将判断理由、盘口快照与引用的结算规则原文记录在 **Agent 决策** 中；随后可在**持仓与资金**与**订单账本**查看持仓、模拟成交、费用估算与随时导出 JSON 账本。
 
-Relaunching does not automatically re-arm trading. Review the current mode and pending or uncertain actions before continuing. An accepted order is not necessarily filled or settled; stop and exit rules cannot guarantee a fill or limit the eventual loss.
+---
 
-## Browser paper trading
+## 三种运行模式
 
-The browser candidate is available through its approved development source. Sign in with your Nimi account and confirm the source in Home on your primary PC. Appoint your Agent and set your paper limits before starting the strategy. Keep the connected page open. The browser uses public market data and virtual funds. Observation, wallets and live execution are desktop features.
+- **模拟交易（默认）**：读取真实 Polymarket 行情与盘口深度，在独立的虚拟账本中模拟成交与费用估算，无需连接钱包，不消耗真实资金。模拟成交与费用均为推演假设，不代表交易所真实成交。
+- **观察模式**：通过本机交易执行器与 Nimi Integration 权限（`integration.consume`）读取真实账户余额与订单状态，拒绝任何下单与资金写入操作。
+- **实盘交易**：须在**策略与连接**中单独启用，并完成执行器启动、交易权限授予与单笔/总敞口上限确认后才会生效。实盘账本绝不继承模拟资金或模拟订单。
 
-Reopen the same Web source with the same account and primary PC to read your decisions, orders and positions. The strategy starts stopped. The desktop App has its own registered storage scope.
+桌面端重启或 Nimi 会话失效后会保留历史账本，但**策略永远保持停止，不会自动恢复交易**。重新继续前请先核对当前模式及待确认事项。
 
-## Data and requirements
+---
 
-Market and account access require the relevant external services. Nimi manages the Agent and AI resources; analysis follows its selected Local or Cloud configuration. Signing happens in the configured executor or wallet, and private keys are not placed in Agent prompts or the App ledger. The desktop App supports paper trading without connecting a wallet. On macOS, direct private-key import uses the system Keychain.
+## 运行环境与数据去向
 
-This is an experimental research and trading tool. Review results yourself and use paper trading before considering live execution. For help, contact the App provider with the mode and error details, excluding account secrets.
+- **主电脑与模型路由**：PolyAgent 作为受 Nimi 监管的原生桌面应用运行在你的主 PC 上。候选市场评审通过所任命的 Nimi Agent（`agent.work`）执行，实际调用该 Agent 在 Nimi 中配置的本地模型或云端模型；若使用云端模型，当次评估所需的候选市场信息、盘口快照与结算规则会发送给所选模型服务商。
+- **市场与账本数据**：公开行情、盘口深度与最终结算记录读取自 Polymarket 公开服务。策略配置、决策记录与模拟/实盘账本保存在本机 Nimi 应用受管存储中。
+- **执行器与密钥隔离**：仅在启用本机执行器时，提交日志与进程锁保存在本机目录（默认 `~/.polyagent-executor/**`，可自定义），其中不含钱包私钥。在 macOS 上，一次性导入的签名私钥与执行器凭据直接存入系统钥匙串（macOS Keychain），私钥不会进入渲染界面、Agent 提示词或应用账本；你也可以选择通过 EIP-1193/EIP-6963 浏览器钱包逐笔交互签名。
+
+---
+
+## 实际限制与风险提示
+
+- **实验性工具**：PolyAgent 处于实验阶段，不构成投资建议，不承诺低风险或任何收益。高市场价格只是当前盘口观察，不代表事件必然发生；预计结束时间也未必等于最终结算时间。
+- **执行与平仓边界**：订单被接受不代表已成交或已结算；止盈与止损规则仅触发委托提交，不能保证按期望价格成交或封顶最大亏损。当实盘提交结果未确认时，策略会停止新入场，需先核对后再操作。
+- **平台与网页状态**：直接导入私钥至系统钥匙串目前仅适用于 macOS；Windows 桌面端支持模拟交易及通过兼容执行器使用浏览器钱包交互签名。真实资金下单与赎回需由用户自行启用并承担风险。当前尚未发布公开托管的网页正式版。
+- **获取帮助**：如需反馈问题，请前往 [PolyAgent GitHub Issues](https://github.com/nimiplatform/nimiapp-polyagent/issues)，附上当前模式与错误信息，切勿包含私钥、口令或账户凭据。

@@ -8,3 +8,4 @@ AGENTS.md text eol=lf
 .nimi/config/*.yaml text eol=lf
 .nimi/methodology/authority-authoring.yaml text eol=lf
 .github/workflows/nimi-app-release.yml text eol=lf
+.github/workflows/nimi-web-release.yml text eol=lf

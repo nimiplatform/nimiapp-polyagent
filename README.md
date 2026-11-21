@@ -2,7 +2,7 @@
 
 ## Web paper-trading candidate
 
-The browser workbench uses the user's primary Nimi Runtime, the appointed Agent and the same paper strategy as the desktop App. The development candidate uses SDK `0.24.0-rc.11`, public Kit `0.24.0-rc.16` and App Tools `0.16.0-rc.10`. The SDK is currently a local tarball. Copy the candidate archive to `.nimi/local/packages/nimiplatform-sdk-0.24.0-rc.11.tgz`, run `pnpm install --frozen-lockfile`, then `pnpm exec nimi-app check` and `pnpm typecheck`.
+The browser workbench uses the user's primary Nimi Runtime, the appointed Agent and the same paper strategy as the desktop App. The development candidate uses SDK `0.24.0-rc.11`, public Kit `0.24.0-rc.16` and App Tools `0.16.0-rc.12`. The SDK is currently a local tarball. Copy the candidate archive to `.nimi/local/packages/nimiplatform-sdk-0.24.0-rc.11.tgz`, run `pnpm install --frozen-lockfile`, then `pnpm exec nimi-app check` and `pnpm typecheck`.
 
 The admitted development source is `https://127.0.0.1:4544` with root callback and client ID `nimi.polyagent.web.dev`. Registry PR #127 admits this development source. Sign in with the official account flow and confirm the source in Home on first use. Set `NIMI_WEB_TLS_CERT` and `NIMI_WEB_TLS_KEY` to your browser-trusted certificate and key for this address and run `pnpm dev:web`. On a compatible primary PC, the ordinary App connection supplies all eight Agent Work operations. Direct hosts predating this change can return `LOCAL_APP_OPERATION_UNSUPPORTED`.
 

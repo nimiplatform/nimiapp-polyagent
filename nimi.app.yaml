@@ -1,7 +1,7 @@
 app_id: nimi.polyagent
 display_name: PolyAgent
 public_slug: polyagent
-version: 0.1.0
+version: 0.1.1
 profile: standalone
 manifest_role: submitted-input
 app_access:
@@ -31,6 +31,87 @@ metadata:
   icon: assets/app-icon.png
   release_notes: RELEASE_NOTES.md
   author: Nimi Team
+  homepage_url: https://github.com/nimiplatform/nimiapp-polyagent
+  support_url: https://github.com/nimiplatform/nimiapp-polyagent/issues
+  storefront:
+    category: productivity-automation
+    default_locale: zh
+    locales:
+      zh:
+        tags:
+          - 预测市场
+          - 模拟交易
+          - Nimi Agent
+          - 策略风控
+          - 本地账本
+        highlights:
+          - title: 确定性风控边界
+            description: 本地策略内核先校验入场价、到期窗口、流动性与敞口上限；Agent 负责解读规则与说明理由，无法突破预算或越权下单。
+          - title: 三档模式清晰隔离
+            description: 默认零资金模拟交易按真实盘口深度推演；观察模式只读实盘账户；实盘交易须单独启用，绝不继承模拟资金或订单。
+          - title: 可追溯的 Agent 决策
+            description: 任命已有 Nimi Agent 逐条评估候选市场并引用结算规则原文，将盘口快照、检查项与结论完整写入本地账本。
+          - title: 密钥隔离与永不自启
+            description: 私钥仅存于本机执行器或浏览器钱包，不进入渲染层、模型上下文或账本；重启与会话失效后策略默认保持停止。
+      en:
+        display_name: PolyAgent
+        summary: Appoint a Nimi Agent to scan Polymarket markets, run rule-bounded strategies, and track paper or live orders and positions.
+        introduction: NIMI_APP.en.md
+        tags:
+          - Prediction Markets
+          - Paper Trading
+          - Nimi Agent
+          - Risk Controls
+          - Local Ledger
+        highlights:
+          - title: Deterministic Risk Bounds
+            description: A local strategy kernel enforces price, deadline, liquidity, and exposure ceilings first; your Agent explains decisions but cannot override limits.
+          - title: Isolated Paper, Observe & Live Modes
+            description: Start in virtual paper trading against real order-book depth, switch to read-only observation, or explicitly opt into live signing with separate ledgers.
+          - title: Traceable Agent Market Reviews
+            description: Appoint an existing Nimi Agent to evaluate candidate markets, cite exact settlement rules, and archive each decision with its quote snapshot.
+          - title: Key Custody & Never Auto-Arms
+            description: Private keys stay in your local executor or browser wallet—never in Agent prompts or the ledger—and strategies always stay stopped after restart.
+    media:
+      cover:
+        path: assets/storefront/cover.webp
+      gallery:
+        - id: trading-desk-review
+          kind: image
+          path: assets/storefront/cover.webp
+          caption:
+            zh: 交易工作台：近到期候选市场、实时买卖盘深度、确定性检查与 Agent 评估同屏呈现
+            en: "Trading Desk: near-deadline markets, live order-book depth, deterministic checks, and Agent review side by side"
+        - id: desk-risk-checks
+          kind: image
+          path: assets/storefront/01-desk.webp
+          caption:
+            zh: 确定性风控拦截：当买卖价差超限时自动标记未通过并展示具体原因，不放宽策略条件
+            en: "Deterministic risk checks: flags wide spreads automatically with exact rejection reasons without relaxing limits"
+        - id: agent-decisions
+          kind: image
+          path: assets/storefront/02-decisions.webp
+          caption:
+            zh: Agent 决策与运行记录：按条留存建议入场/继续观察/跳过结论、引用结算规则原文与时间线
+            en: "Agent Decisions & Run Log: archived buy, hold, and skip judgments with cited settlement rules and event timeline"
+        - id: positions-funds
+          kind: image
+          path: assets/storefront/03-positions.webp
+          caption:
+            zh: 持仓与资金：清晰区分模拟可用资金、持仓成本与已实现盈亏，支持逐笔显式平仓与刷新核对
+            en: "Positions & Funds: tracks virtual cash, open exposure cost, and realized P&L with explicit close controls"
+        - id: order-ledger
+          kind: image
+          path: assets/storefront/04-orders.webp
+          caption:
+            zh: 订单账本：分别记录买入、卖出、已成交与部分成交余量取消状态及费用估算，支持导出 JSON 账本
+            en: "Order Ledger: separates buys, exits, full fills, and partial-fill cancellations with fee estimates and JSON export"
+        - id: strategy-settings
+          kind: image
+          path: assets/storefront/05-settings.webp
+          caption:
+            zh: 策略与连接：任命 Nimi Agent、在模拟交易/导入私钥/连接钱包间切换，并配置全部风控边界参数
+            en: "Strategy & Connections: appoint a Nimi Agent, pick Paper, Keychain, or Wallet mode, and configure all risk bounds"
 local_development:
   web:
     origin: https://127.0.0.1:4544

@@ -1,3 +1,10 @@
+## 0.1.1 · Bilingual Storefront & Agent Review Improvements
+
+- Added bilingual storefront presentation (`metadata.storefront`), Chinese and English user guides (`NIMI_APP.md`, `NIMI_APP.en.md`), category/tags/highlights, and 16:9 product screenshots for Nimi Home and Catalog discovery.
+- Resolved Agent settlement-rule citations directly from the evaluated market's numbered rules so archived decisions display verbatim rule excerpts alongside quote and policy snapshots.
+- Surfaced the Agent Work terminal failure reason when a paper-trading review does not complete cleanly.
+- Updated App Tools to `0.16.0-rc.12` (managed release workflow includes shared `*-storefront-media.zip` aggregation) and aligned with the Nimi 0.24 desktop runtime baseline.
+
 ## 0.1.0 · Published platform dependencies
 
 Uses public npm SDK 0.21.0, Kit/native 0.19.3, App Tools 0.12.1 and nimi-coding 0.6.5 with frozen registry lockfiles. Local Nimi tarball overrides are removed; Desktop-supervised development and installed Apps use the same published carrier.

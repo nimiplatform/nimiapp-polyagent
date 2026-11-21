@@ -1,6 +1,6 @@
 app_id: nimi.polyagent
 display_name: PolyAgent
-version: 0.1.0
+version: 0.1.1
 profile: standalone
 npm_package_name: nimiapp-polyagent
 cargo_package_name: nimiapp-polyagent-shell
