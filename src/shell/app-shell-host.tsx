@@ -1,12 +1,24 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import type {
   NimiAppSession,
   NimiAppSessionSnapshot,
   NimiShellBootstrap,
   NimiShellElement,
-  NimiShellSurfaceTone,
 } from '@nimiplatform/app-shell';
 import { registerNimiShellElements } from '@nimiplatform/app-shell/runtime';
+
+function resolveProjectedShellBootstrap(session: NimiAppSession): NimiShellBootstrap {
+  const projected =
+    typeof __NIMI_APP_SHELL_BOOTSTRAP__ !== 'undefined' ? __NIMI_APP_SHELL_BOOTSTRAP__ : undefined;
+  if (!projected) {
+    throw new Error('Missing build-time __NIMI_APP_SHELL_BOOTSTRAP__ projected from nimi.app.yaml.');
+  }
+  return {
+    ...projected,
+    ...(session.officialWebBaseUrl ? { officialWebBaseUrl: session.officialWebBaseUrl } : {}),
+    carrier: projected.carrier ?? 'native',
+  };
+}
 
 export function useNimiAppSessionSnapshot(session: NimiAppSession): NimiAppSessionSnapshot {
   return useSyncExternalStore(
@@ -18,20 +30,10 @@ export function useNimiAppSessionSnapshot(session: NimiAppSession): NimiAppSessi
 
 export function NimiShellContainer({
   session,
-  appId,
-  displayName,
-  description,
-  introductionUrl,
-  surfaceTone = 'light',
   className = 'flex h-full min-h-0 flex-col',
   children,
 }: {
   readonly session: NimiAppSession;
-  readonly appId: string;
-  readonly displayName?: string;
-  readonly description?: string;
-  readonly introductionUrl?: string;
-  readonly surfaceTone?: NimiShellSurfaceTone;
   readonly className?: string;
   readonly children?: ReactNode;
 }) {
@@ -46,14 +48,7 @@ export function NimiShellContainer({
     const doc = container.ownerDocument;
     let createdBootstrapScript: HTMLScriptElement | null = null;
     if (!doc.getElementById('nimi-shell-bootstrap')) {
-      const bootstrap: NimiShellBootstrap = {
-        appId,
-        ...(displayName ? { displayName } : {}),
-        ...(description ? { description } : {}),
-        ...(introductionUrl ? { introductionUrl } : {}),
-        ...(session.officialWebBaseUrl ? { officialWebBaseUrl: session.officialWebBaseUrl } : {}),
-        surfaceTone,
-      };
+      const bootstrap = resolveProjectedShellBootstrap(session);
       const script = doc.createElement('script');
       script.id = 'nimi-shell-bootstrap';
       script.type = 'application/json';
@@ -63,8 +58,6 @@ export function NimiShellContainer({
     }
 
     const shell = doc.createElement('nimi-shell') as NimiShellElement;
-    shell.setAttribute('app-id', appId);
-    shell.setAttribute('surface-tone', surfaceTone);
     shell.attachSession(session, { autoStart: false });
     container.prepend(shell);
     shellRef.current = shell;
@@ -74,13 +67,7 @@ export function NimiShellContainer({
       shell.remove();
       createdBootstrapScript?.remove();
     };
-  }, [session, appId, displayName, description, introductionUrl]);
-
-  useEffect(() => {
-    const shell = shellRef.current;
-    if (!shell) return;
-    shell.setAttribute('surface-tone', surfaceTone);
-  }, [surfaceTone]);
+  }, [session]);
 
   return (
     <div ref={containerRef} className={className}>

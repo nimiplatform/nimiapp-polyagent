@@ -2,7 +2,6 @@ import type { NimiAppSession } from '@nimiplatform/app-shell';
 import { NimiToaster } from '@nimiplatform/kit/ui';
 import { invoke } from '@nimiplatform/kit/shell/renderer/bridge';
 import { PolyAgentApp, type WorkbenchCall } from '../polyagent/App.js';
-import { appId, appTitle } from './auth/app-identity.js';
 import { NimiShellContainer, useNimiAppSessionSnapshot } from './app-shell-host.js';
 
 const desktopCall: WorkbenchCall = async <T,>(name: string, payload: Record<string, unknown> = {}) =>
@@ -16,13 +15,7 @@ export function App({ session }: { readonly session: NimiAppSession }) {
       : null;
 
   return (
-    <NimiShellContainer
-      session={session}
-      appId={appId}
-      displayName={appTitle}
-      surfaceTone="light"
-      className="h-full min-h-0"
-    >
+    <NimiShellContainer session={session} className="h-full min-h-0">
       {connectedScope ? (
         <PolyAgentApp
           key={connectedScope.viewKey}
