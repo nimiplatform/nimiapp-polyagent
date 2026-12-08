@@ -31,7 +31,6 @@
     "build": "tsc --noEmit && vite build",
     "build:electron": "tsc -p tsconfig.electron.json --noEmit && node scripts/build-electron.mjs",
     "build:electron:production": "node scripts/clean-electron-production.mjs && pnpm run build && pnpm run build:electron && node scripts/package-electron-production.mjs",
-    "build:tauri:production": "tauri build",
     "postinstall": "install-electron --no",
     "validate": "node scripts/validate.mjs",
     "executor": "tsx src-executor/cli.ts",
@@ -41,8 +40,9 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@napi-rs/keyring": "2.1.0",
-    "@nimiplatform/kit": "^0.24.0-rc.16",
-    "@nimiplatform/sdk": "^0.24.0-rc.11",
+    "@nimiplatform/app-shell": "^0.24.0-rc.32",
+    "@nimiplatform/kit": "^0.24.0-rc.32",
+    "@nimiplatform/sdk": "^0.24.0-rc.20",
     "@polymarket/bindings": "0.11.0",
     "@polymarket/client": "0.11.0",
     "decimal.js": "^10.6.0",
@@ -56,11 +56,10 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
-    "@nimiplatform/app-tools": "^0.16.0-rc.12",
-    "@nimiplatform/nimi-coding": "0.7.0",
+    "@nimiplatform/app-tools": "^0.16.0-rc.37",
+    "@nimiplatform/nimi-coding": "0.7.1",
     "@tailwindcss/vite": "^4.3.3",
-    "@tauri-apps/cli": "^2.11.4",
-    "@types/node": "^24.13.3",
+    "@types/node": "^24.19.2",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitejs/plugin-react": "^6.1.2",
@@ -69,9 +68,9 @@
     "prettier": "^3.9.9",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.13",
-    "typescript": "^5.9.3",
+    "typescript": "^6.0.3",
     "vite": "^8.3.8",
-    "yaml": "^2.9.0"
+    "yaml": "^2.9.1"
   },
   "author": "Nimi Team",
   "license": "Apache-2.0"
