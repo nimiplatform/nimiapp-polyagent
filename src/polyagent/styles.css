@@ -1171,7 +1171,7 @@
 }
 /* Native Host clips its root; the product owns its scrolling surface. */
 .pa-app {
-  height: 100vh;
+  height: 100%;
   min-height: 0;
   overflow: hidden;
 }
@@ -1181,6 +1181,7 @@
   overscroll-behavior: contain;
 }
 .pa-sidebar {
+  height: 100%;
   min-height: 0;
 }
 .pa-market-pane .pa-table-wrap {

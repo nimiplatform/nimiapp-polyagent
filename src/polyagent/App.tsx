@@ -75,7 +75,15 @@ const price = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : `${(v * 100).toFixed(1)}¢`;
 export type WorkbenchCall = <T = unknown>(name: string, payload?: Record<string, unknown>) => Promise<T>;
 
-export function PolyAgentApp({ call, paperOnly = false }: { call: WorkbenchCall; paperOnly?: boolean }) {
+export function PolyAgentApp({
+  call,
+  paperOnly = false,
+  headerTrailing,
+}: {
+  call: WorkbenchCall;
+  paperOnly?: boolean;
+  headerTrailing?: ReactNode;
+}) {
   const [snapshot, setSnapshot] = useState<EngineSnapshot | null>(null),
     [view, setView] = useState<View>('desk'),
     [selected, setSelected] = useState<string | null>(null),
@@ -238,6 +246,7 @@ export function PolyAgentApp({ call, paperOnly = false }: { call: WorkbenchCall;
             >
               <Download size={18} />
             </button>
+            {headerTrailing}
           </div>
         </header>
         <div className={`pa-mode-notice ${w.mode}`}>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { NimiAppScope } from '@nimiplatform/kit/core/app-session';
+import type { NimiAppScope } from '@nimiplatform/app-shell';
 import { PolyAgentApp } from '../src/polyagent/App.js';
 import { createPaperWorkbench } from '../src/polyagent/web-workbench.js';
 

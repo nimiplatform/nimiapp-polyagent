@@ -1,36 +1,30 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { NimiThemeProvider, TooltipProvider } from '@nimiplatform/kit/ui';
+import { createDesktopNimiAppSession } from '@nimiplatform/app-shell/runtime';
 import { installNimiShellRuntimeBridge } from '@nimiplatform/kit/shell/renderer/bridge';
-import {
-  DEFAULT_DEV_RENDERER_ENTRY_IMPORT_RETRY_DELAYS_MS,
-  createRendererEntryModuleLoader,
-} from '@nimiplatform/kit/shell/renderer/bootstrap';
+import { NimiThemeProvider, TooltipProvider } from '@nimiplatform/kit/ui';
+import { App } from './shell/App.js';
 import './styles.css';
 
 installNimiShellRuntimeBridge();
-
-const entryModuleLoader = createRendererEntryModuleLoader({
-  retryDelaysMs: DEFAULT_DEV_RENDERER_ENTRY_IMPORT_RETRY_DELAYS_MS,
-});
-
-const App = lazy(async () => {
-  const mod = await entryModuleLoader.load('entry:nimi-polyagent-app', () => import('./shell/App.js'));
-  return { default: mod.App };
-});
+const appSession = createDesktopNimiAppSession();
 
 const rendererRoot = document.getElementById('root') as HTMLElement;
-/* Admitted workbench styles use this module scope, including body-portaled controls. */
-document.body.classList.add('nimi-ui-module--lab');
-rendererRoot.classList.add('nimi-workbench-host', 'nimi-ui-module--lab');
-createRoot(rendererRoot).render(
+const reactRoot = createRoot(rendererRoot);
+reactRoot.render(
   <React.StrictMode>
-    <NimiThemeProvider accentPack="nimi-accent">
+    <NimiThemeProvider scheme="light">
       <TooltipProvider>
-        <Suspense fallback={null}>
-          <App />
-        </Suspense>
+        <App session={appSession} />
       </TooltipProvider>
     </NimiThemeProvider>
   </React.StrictMode>,
 );
+
+void appSession.start();
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    appSession.dispose();
+    reactRoot.unmount();
+  });
+}
