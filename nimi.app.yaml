@@ -10,7 +10,7 @@ locales:
   en:
     display_name: PolyAgent
     summary: Appoint a Nimi Agent to scan Polymarket markets, run rule-bounded strategies, and track paper or live orders and positions.
-  zh:
+  zh-CN:
     display_name: PolyAgent
     summary: 让你的 Nimi Agent 监控预测市场、执行受约束策略并管理订单与持仓。
 surface_tone: light
