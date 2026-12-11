@@ -35,7 +35,7 @@ function WebApp() {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setShellError(error instanceof Error ? error.message : '未能连接到 Nimi 外壳环境。');
+        setShellError(error instanceof Error ? error.message : '未能打开模拟账本，请重新加载页面。');
       });
 
     return () => {
@@ -46,28 +46,22 @@ function WebApp() {
   }, []);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#dce6e8] bg-white px-5 py-2.5 text-[#183d48]">
-        <strong className="text-sm font-semibold">PolyAgent · 模拟交易</strong>
-        <nimi-status-pill variant="compact" align="end" />
-      </header>
-      <div className="min-h-0 flex-1 overflow-hidden">
-        {shellError ? (
-          <p role="alert" className="p-6">
-            {shellError}
-          </p>
-        ) : scope ? (
-          <Suspense
-            fallback={
-              <p role="status" className="p-6">
-                正在打开模拟账本…
-              </p>
-            }
-          >
-            <PaperWorkspace key={scope.viewKey} scope={scope} />
-          </Suspense>
-        ) : null}
-      </div>
+    <div className="h-full min-h-0 overflow-hidden">
+      {shellError ? (
+        <p role="alert" className="p-6">
+          {shellError}
+        </p>
+      ) : scope ? (
+        <Suspense
+          fallback={
+            <p role="status" className="p-6">
+              正在打开模拟账本…
+            </p>
+          }
+        >
+          <PaperWorkspace key={scope.viewKey} scope={scope} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

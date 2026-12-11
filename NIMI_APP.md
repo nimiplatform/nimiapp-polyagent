@@ -1,6 +1,6 @@
 # PolyAgent User Guide
 
-PolyAgent is a Nimi desktop research and rule-bounded trading assistant for Polymarket prediction markets. Appoint an existing Nimi Agent to inspect candidate markets and settlement rules while a deterministic local risk kernel enforces price, liquidity, and exposure limits—starting in zero-capital **Paper Trading** mode.
+Start in **Paper Trading** to review markets on Polymarket and test a strategy with virtual funds. Choose an existing Agent in **Strategy & Connections**. Use the Nimi button on the side for your account and connection.
 
 ---
 

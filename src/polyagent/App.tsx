@@ -35,6 +35,13 @@ const titles: Record<View, string> = {
   decisions: 'Agent 决策',
   settings: '策略与连接',
 };
+const descriptions: Record<View, string> = {
+  desk: '扫描即将到期的市场，查看报价和策略状态。',
+  positions: '核对账户资金、持仓和退出记录。',
+  orders: '按订单核对提交、成交和结算记录。',
+  decisions: '查看助理评估时的盘口、结算规则和判断依据。',
+  settings: '选择助理，设置入场条件和资金上限。',
+};
 const statusLabel: Record<string, string> = {
   prepared: '待提交',
   submitting: '正在提交',
@@ -78,11 +85,9 @@ export type WorkbenchCall = <T = unknown>(name: string, payload?: Record<string,
 export function PolyAgentApp({
   call,
   paperOnly = false,
-  headerTrailing,
 }: {
   call: WorkbenchCall;
   paperOnly?: boolean;
-  headerTrailing?: ReactNode;
 }) {
   const [snapshot, setSnapshot] = useState<EngineSnapshot | null>(null),
     [view, setView] = useState<View>('desk'),
@@ -203,9 +208,9 @@ export function PolyAgentApp({
             <Bot size={23} />
           </div>
           <strong>{w.agentName || '尚未任命助理'}</strong>
-          <span>{w.agentName ? '由 Nimi 提供 Agent 执行' : '选择一位已有的 Nimi Agent'}</span>
+          {!w.agentName && <span>在策略与连接中选择已有的 Nimi Agent</span>}
           <button onClick={() => setView('settings')}>
-            {w.agentName ? '管理任职' : '任命助理'}
+            {w.agentName ? '更换助理' : '任命助理'}
             <ChevronRight size={15} />
           </button>
           <p>POLYAGENT · 实验版</p>
@@ -215,21 +220,11 @@ export function PolyAgentApp({
         <header className="pa-header">
           <div>
             <h1>{titles[view]}</h1>
-            <p>
-              {view === 'desk'
-                ? '把市场变化，变成有边界的行动。'
-                : view === 'positions'
-                  ? '每笔资金都有去向，每个结果都能核对。'
-                  : view === 'orders'
-                    ? '提交、成交与结算，分别留下记录。'
-                    : view === 'decisions'
-                      ? '保留助理当时看到的事实与决定。'
-                      : '先确定边界，再让助理开始工作。'}
-            </p>
+            <p>{descriptions[view]}</p>
           </div>
           <div className="pa-header-actions">
             <span className={`pa-mode ${w.mode}`}>
-              <FlaskConical size={15} />
+              {w.mode === 'paper' ? <FlaskConical size={15} /> : <AlertCircle size={15} />}
               {w.mode === 'paper'
                 ? '模拟交易'
                 : s.executor?.mode === 'observe'
@@ -246,7 +241,6 @@ export function PolyAgentApp({
             >
               <Download size={18} />
             </button>
-            {headerTrailing}
           </div>
         </header>
         <div className={`pa-mode-notice ${w.mode}`}>
@@ -754,11 +748,7 @@ export function PolyAgentApp({
           />
         )}
         <footer className="pa-footer">
-          <span>
-            <ShieldCheck size={13} />
-            Nimi 受管会话
-          </span>
-          <span>高价格不等于确定结果 · 策略以实际报价和资金上限约束执行</span>
+          市场价格不能保证结果。订单提交后，请在订单账本中核对实际成交情况。
         </footer>
       </main>
       {detail && (

@@ -17,11 +17,7 @@ export function App({ session }: { readonly session: NimiAppSession }) {
   return (
     <NimiShellContainer session={session} className="h-full min-h-0">
       {connectedScope ? (
-        <PolyAgentApp
-          key={connectedScope.viewKey}
-          call={desktopCall}
-          headerTrailing={<nimi-status-pill variant="compact" align="end" />}
-        />
+        <PolyAgentApp key={connectedScope.viewKey} call={desktopCall} />
       ) : null}
       <NimiToaster />
     </NimiShellContainer>

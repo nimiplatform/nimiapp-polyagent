@@ -899,19 +899,10 @@
   color: var(--pa-muted);
 }
 .pa-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
   margin-top: 26px;
   color: var(--pa-muted);
   font-size: 10px;
   padding: 0 0 6px;
-}
-.pa-footer > span:first-child {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
 }
 .pa-loading {
   min-height: 100vh;
@@ -1150,7 +1141,6 @@
     align-items: flex-start;
   }
   .pa-footer {
-    flex-wrap: wrap;
     font-size: 9px;
   }
   .pa-app .nimi-action {
