@@ -3,10 +3,12 @@ import type { NimiAppScope } from '@nimiplatform/app-shell';
 import { PolyAgentApp } from '../src/polyagent/App.js';
 import { createPaperWorkbench } from '../src/polyagent/web-workbench.js';
 
-export default function PaperWorkspace({ scope }: { scope: NimiAppScope }) {
+export default function PaperWorkspace({ scope }: { scope: NimiAppScope | null }) {
   const [workbench, setWorkbench] = useState<ReturnType<typeof createPaperWorkbench>>();
   const [error, setError] = useState('');
   useEffect(() => {
+    if (!scope) return;
+    setError('');
     const lifetime = new AbortController();
     const close = () => lifetime.abort();
     scope.signal.addEventListener('abort', close, { once: true });
@@ -36,14 +38,15 @@ export default function PaperWorkspace({ scope }: { scope: NimiAppScope }) {
       close();
     };
   }, [scope]);
-  if (error)
-    return (
-      <p role="alert" className="p-6">
-        {error}
-      </p>
-    );
+  // A retained view keeps only the draft UI alive. The engine was disposed
+  // on abort. A fresh ledger snapshot must arrive before any new action.
   return workbench ? (
-    <PolyAgentApp call={workbench.call} paperOnly />
+    <>
+      {error && <p role="alert">{error}</p>}
+      <PolyAgentApp call={workbench.call} paperOnly connected={!!scope && !workbench.signal.aborted} />
+    </>
+  ) : error ? (
+    <p role="alert" className="p-6">{error}</p>
   ) : (
     <p role="status" className="p-6">
       正在打开模拟账本…

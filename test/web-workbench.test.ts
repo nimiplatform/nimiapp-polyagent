@@ -37,6 +37,7 @@ test('Web reconnect reads the paper ledger stopped and cannot use desktop comman
 
   const first = new AbortController();
   const initial = createPaperWorkbench(client, first.signal);
+  assert.equal(initial.signal, first.signal);
   const snapshot = await initial.call<EngineSnapshot>('snapshot');
   assert.equal(snapshot.workspace!.running, false);
   assert.equal(snapshot.workspace!.paper.cashUsd, 87.25);
@@ -62,12 +63,14 @@ test('Web reconnect reads the paper ledger stopped and cannot use desktop comman
   assert.match((await initial.call<EngineSnapshot>('snapshot')).error, /重新连接/);
   await assert.rejects(initial.call('scan'), /失效/);
   first.abort();
+  assert.equal(initial.signal.aborted, true);
+  await assert.rejects(initial.call('snapshot'), { name: 'AbortError' });
   await assert.rejects(initial.call('start'), { name: 'AbortError' });
   const second = new AbortController();
   try {
-    const reopened = await createPaperWorkbench(client, second.signal).call<EngineSnapshot>(
-      'snapshot',
-    );
+    const fresh = createPaperWorkbench(client, second.signal);
+    assert.equal(fresh.signal.aborted, false);
+    const reopened = await fresh.call<EngineSnapshot>('snapshot');
     assert.equal(reopened.workspace!.armedAt, null);
     assert.equal(reopened.workspace!.paper.cashUsd, 68);
     assert.deepEqual(reopened.workspace!.paper.orders, []);

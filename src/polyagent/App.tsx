@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, OverlayShell } from '@nimiplatform/kit/ui';
 import {
   Activity,
@@ -85,9 +85,11 @@ export type WorkbenchCall = <T = unknown>(name: string, payload?: Record<string,
 export function PolyAgentApp({
   call,
   paperOnly = false,
+  connected = true,
 }: {
   call: WorkbenchCall;
   paperOnly?: boolean;
+  connected?: boolean;
 }) {
   const [snapshot, setSnapshot] = useState<EngineSnapshot | null>(null),
     [view, setView] = useState<View>('desk'),
@@ -96,21 +98,29 @@ export function PolyAgentApp({
     [error, setError] = useState(''),
     [pending, setPending] = useState(''),
     [detailId, setDetail] = useState<string | null>(null);
+  const active = useRef<WorkbenchCall | null>(null);
+  const [loaded, setLoaded] = useState<WorkbenchCall | null>(null);
+  const live = connected && loaded === call;
   const refresh = async () => {
     const s = await call<EngineSnapshot>('snapshot');
-    setSnapshot(s);
+    if (active.current === call) {
+      setSnapshot(s);
+      setLoaded(() => call);
+    }
   };
   useEffect(() => {
-    let alive = true,
-      reading = false;
+    setPending('');
+    setError('');
+    if (!connected) return;
+    active.current = call;
+    let reading = false;
     const tick = async () => {
       if (reading) return;
       reading = true;
       try {
-        const s = await call<EngineSnapshot>('snapshot');
-        if (alive) setSnapshot(s);
+        await refresh();
       } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : 'Nimi 连接暂不可用');
+        if (active.current === call) setError(e instanceof Error ? e.message : 'Nimi 连接暂不可用');
       } finally {
         reading = false;
       }
@@ -118,25 +128,27 @@ export function PolyAgentApp({
     void tick();
     const timer = setInterval(() => void tick(), 1500);
     return () => {
-      alive = false;
+      active.current = null;
       clearInterval(timer);
     };
-  }, [call]);
+  }, [call, connected]);
   const run = async (name: string, payload: Record<string, unknown> = {}) => {
+    if (!live) return;
     setPending(name);
     setError('');
     try {
       await call(name, payload);
-      await refresh();
+      if (active.current === call) await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '操作尚未完成');
+      if (active.current === call) setError(e instanceof Error ? e.message : '操作尚未完成');
     } finally {
-      setPending('');
+      if (active.current === call) setPending('');
     }
   };
   const exportLedger = async () => {
     try {
       const text = await call<string>('export');
+      if (active.current !== call) return;
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
@@ -144,7 +156,7 @@ export function PolyAgentApp({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setError(String(e));
+      if (active.current === call) setError(String(e));
     }
   };
   const w = snapshot?.workspace;
@@ -154,15 +166,15 @@ export function PolyAgentApp({
         <Brand />
         <h1>打开你的交易工作台</h1>
         <p>{error || '正在读取当前应用的账本…'}</p>
-        {error && (
+        {error && connected && (
           <Button
             onClick={() =>
               void refresh()
-                .then(() => setError(''))
-                .catch((e) => setError(String(e)))
+                .then(() => { if (active.current === call) setError(''); })
+                .catch((e) => { if (active.current === call) setError(String(e)); })
             }
           >
-            重新连接
+            重新读取
           </Button>
         )}
       </div>
@@ -180,7 +192,7 @@ export function PolyAgentApp({
   const review = market
     ? w.decisions.find((d) => d.market.tokenId === market.tokenId && d.complete)
     : undefined;
-  const busy = Boolean(pending) || s.busy;
+  const busy = !live || Boolean(pending) || s.busy;
   return (
     <div className="pa-app">
       <aside className="pa-sidebar">
@@ -236,6 +248,7 @@ export function PolyAgentApp({
             <button
               className="pa-icon"
               onClick={() => void exportLedger()}
+              disabled={!live}
               title="导出账本"
               aria-label="导出账本"
             >
@@ -268,6 +281,7 @@ export function PolyAgentApp({
               aria-label="关闭错误提示"
               onClick={() => {
                 setError('');
+                if (!live) return;
                 void call('dismiss-error')
                   .then(refresh)
                   .catch(() => undefined);
@@ -278,11 +292,11 @@ export function PolyAgentApp({
           </div>
         )}
         <section className="pa-mandate" aria-label="当前策略">
-          <div className={`pa-run-light ${w.running ? 'on' : ''}`} />
+          <div className={`pa-run-light ${live && w.running ? 'on' : ''}`} />
           <div className="pa-mandate-name">
             <strong>近到期 · 高价格区间</strong>
             <span>
-              {w.running ? '策略运行中' : s.busy ? '本轮处理中' : '策略已停止'} · {s.stage}
+              {live ? `${w.running ? '策略运行中' : s.busy ? '本轮处理中' : '策略已停止'} · ${s.stage}` : '模拟策略已暂停，等待重新读取账本'}
             </span>
           </div>
           <dl>
@@ -311,7 +325,7 @@ export function PolyAgentApp({
             {w.running || s.busy ? (
               <Button
                 className="pa-stop"
-                disabled={pending === 'stop'}
+                disabled={!live || pending === 'stop'}
                 onClick={() => void run('stop')}
               >
                 <Pause size={15} />
@@ -738,7 +752,7 @@ export function PolyAgentApp({
         )}
         {view === 'settings' && (
           <Settings
-            key={`${w.mode}:${w.agentBinding}`}
+            key={paperOnly ? 'paper' : `${w.mode}:${w.agentBinding}`}
             call={call}
             paperOnly={paperOnly}
             workspace={w}

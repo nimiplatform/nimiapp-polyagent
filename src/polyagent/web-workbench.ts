@@ -48,5 +48,5 @@ export function createPaperWorkbench(client: NimiAppRuntimeClient, signal: Abort
     signal.throwIfAborted();
     return result as T;
   };
-  return { call };
+  return { call, signal };
 }
