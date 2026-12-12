@@ -1,27 +1,12 @@
 # PolyAgent
 
-## Web paper-trading candidate
+Use an appointed Agent to review prediction markets and test a strategy in the paper ledger. Start with [the user guide](NIMI_APP.md) or [中文使用指南](NIMI_APP.zh-CN.md). Trading connections and budget limits belong to the workbench. The Nimi button on the side manages the platform session.
 
-The browser workbench uses the user's primary Nimi Runtime, the appointed Agent and the same paper strategy as the desktop App. Install the public packages pinned in the lockfile with `pnpm install --frozen-lockfile`. Run `pnpm exec nimi-app check --production` and `pnpm typecheck`.
+## Browser workbench
 
-The admitted development source is `https://127.0.0.1:4544` with root callback and client ID `nimi.polyagent.web.dev`. Registry PR #127 admits this development source. Sign in with the official account flow and confirm the source in Home on first use. Set `NIMI_WEB_TLS_CERT` and `NIMI_WEB_TLS_KEY` to your browser-trusted certificate and key for this address and run `pnpm dev:web`. On a compatible primary PC, the ordinary App connection supplies all eight Agent Work operations. Direct hosts predating this change can return `LOCAL_APP_OPERATION_UNSUPPORTED`.
+The browser supports paper trading only. Keep one working session open while running a strategy. The current account and registered source own the paper ledger. A connection loss or a conflicting write stops the browser engine. Reconnect and review the saved ledger before continuing.
 
-Set `NIMI_WEB_VERSION` to the intended Web version and `NIMI_WEB_ARCHIVE` to a ZIP path outside `dist-web`, then run `pnpm build:web:release`. The result targets the reserved product slug `polyagent`. A public release needs a publicly resolved SDK, an admitted source and approved bundle, and a publicly obtainable compatible host. Remove the SDK tarball override and regenerate and verify the public lockfile at that point. Development-source acceptance has exercised the appointed Agent, paper decision and fill, and same-source reconnect. Production hosting and a clean install using only public package resolutions remain separate release steps.
-
-The paper ledger uses Nimi App storage for this account and registered source. Keep one working session open when running a strategy. Web Locks allow one workbench per browser origin. Writes replace only the revision this workbench actually read. A conflicting or unconfirmed Web write stops the local engine and requires reconnecting to inspect the saved ledger. Device and browser connection loss ends the current engine. Explicitly restart the strategy after inspecting its restored ledger.
-
-## Desktop baseline
-
-Upgrade & Windows verification (2026-11-20): clean public-registry `pnpm install --frozen-lockfile`, `nimi-app sync`, `nimi-app check`, `nimi-app check --production`, `pnpm typecheck`, `nimi-app test` (72/72), renderer/Electron/executor builds, and `windows-x86_64` production `build` & `pack` (`nimi.polyagent-0.1.0-windows-x86_64.nimiapp` with unpacked native `.node`/`.dll` bindings) all passed. Desktop-supervised Windows Electron verification through Nimi Home verified protected session binding, live Polymarket scanning (43 markets), Nimi Agent `agent.work` review (`record_market_decision`), $5 simulated paper buy against observed orderbook depth, clean stop, and cold-restart paper ledger readback without auto-arming. This is the recorded rc.10 Windows run.
-
-[App introduction and usage](NIMI_APP.md)
-
-
-> A personal Polymarket research and trading assistant powered by Nimi Agents and local risk boundaries.
-
-PolyAgent brings prediction market analytics into your local desktop workspace. By appointing a dedicated Nimi AI Agent as your market researcher, you can scan upcoming resolution markets, evaluate liquidity and probability spreads, and run rule-bounded trading strategies—starting with simulated paper trading that uses no real funds.
-
----
+Run `pnpm run dev:web` at the origin in `nimi.app.yaml` and confirm the source in Nimi Home. Use `pnpm run build:web:release` for browser assets.
 
 ## Key Capabilities
 
@@ -55,7 +40,7 @@ PolyAgent brings prediction market analytics into your local desktop workspace. 
 ## Getting Started & Development
 
 ### Prerequisites
-- Node.js ≥ 24, pnpm ≥ 10
+- Node.js 24.24.0 or newer in the 24.x line and pnpm 10.34.9
 - Running Nimi Desktop / Runtime instance
 
 ### Running Locally
@@ -65,7 +50,7 @@ pnpm install --frozen-lockfile
 
 # Sync managed configuration
 pnpm exec nimi-app sync
-pnpm exec nimi-app check
+pnpm exec nimi-app check --production
 
 # Launch in Desktop-supervised Electron shell
 pnpm dev
@@ -100,11 +85,4 @@ PolyAgent is an experimental analytical and trading tool. Prediction markets car
 
 Always test strategies extensively in **Paper Trading mode** before connecting real capital.
 
----
-
-## Release & Verification Status
-
-- **Verified Publisher Release**: [v0.1.0](https://github.com/nimiplatform/nimiapp-polyagent/releases/tag/v0.1.0)
-- **Registry Admission**: [#88](https://github.com/nimiplatform/nimi-app-registry/pull/88) (macOS arm64 and Windows x64)
-- **Recorded Toolchain Combination**: SDK 0.21.0, Kit/native 0.19.3, App Tools 0.12.1, Nimi Coding 0.6.5
-- **Previously Recorded Platform Checks**: macOS arm64 Catalog install, public market scanning, Nimi Agent analysis turn, $5 paper entry simulation, position persistence across restarts, and Keychain observation verified. (Windows GUI and real live order placement marked as `NOT-VERIFIED`).
+Earlier release links  [v0.1.0](https://github.com/nimiplatform/nimiapp-polyagent/releases/tag/v0.1.0) · [#88](https://github.com/nimiplatform/nimi-app-registry/pull/88)
