@@ -1,9 +1,8 @@
-## 0.1.1 · Bilingual Storefront & Agent Review Improvements
+## 0.1.1
 
-- Added bilingual storefront presentation (`metadata.storefront`), Chinese and English user guides (`NIMI_APP.md`, `NIMI_APP.en.md`), category/tags/highlights, and 16:9 product screenshots for Nimi Home and Catalog discovery.
-- Resolved Agent settlement-rule citations directly from the evaluated market's numbered rules so archived decisions display verbatim rule excerpts alongside quote and policy snapshots.
-- Surfaced the Agent Work terminal failure reason when a paper-trading review does not complete cleanly.
-- Updated App Tools to `0.16.0-rc.12` (managed release workflow includes shared `*-storefront-media.zip` aggregation) and aligned with the Nimi 0.24 desktop runtime baseline.
+- Keep paper strategy drafts when the browser reconnects to the same account. Execution stays paused until you start it again.
+- Review the market rules cited in archived decisions alongside quotes and policy snapshots. Incomplete paper reviews show why the Agent stopped.
+- The browser supports paper trading. Live order execution requires the desktop setup.
 
 ## 0.1.0 · Published platform dependencies
 
