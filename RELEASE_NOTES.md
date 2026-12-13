@@ -1,5 +1,6 @@
 ## 0.1.1
 
+- If a review stops, you can tell whether the Agent omitted the decision, submitted an invalid one, or could not save it to the ledger.
 - Keep paper strategy drafts when the browser reconnects to the same account. Execution stays paused until you start it again.
 - Review the market rules cited in archived decisions alongside quotes and policy snapshots. Incomplete paper reviews show why the Agent stopped.
 - The browser supports paper trading. Live order execution requires the desktop setup.

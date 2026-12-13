@@ -2,6 +2,8 @@
 
 Start in **Paper Trading** to review markets on Polymarket and test a strategy with virtual funds. Choose an existing Agent in **Strategy & Connections**. Use the Nimi button on the side for your account and connection.
 
+In Nimi Home, choose a text model that supports tool calls for the appointed Agent. The Agent must save its decision before the strategy can act. If the review stops, check **Agent Decisions** and the **Order Ledger** before restarting. A chat reply alone cannot trigger an order.
+
 ---
 
 ## Core Features & Getting Started

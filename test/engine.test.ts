@@ -163,6 +163,7 @@ test('a reference outside the supplied rules returns a tool error and writes no 
   await x.engine.modify(w => { w.agentBinding = 'binding'; w.running = true; });
   await x.engine.scan(true);
   assert.equal(rejected, true);
+  assert.match(x.engine.snapshot().error, /决定未通过校验/);
   assert.equal(x.store.value!.decisions.length, 0);
   assert.equal(x.store.value!.paper.orders.length, 0);
 });
@@ -194,7 +195,32 @@ test('a successful reply without a decision tool call stops paper trading even i
   await x.engine.initialize();
   await x.engine.modify(w => { w.agentBinding = 'binding'; w.running = true; });
   await x.engine.scan(true);
-  assert.match(x.engine.snapshot().error, /未保存有效决定/);
+  assert.match(x.engine.snapshot().error, /未提交决定.*Nimi Home.*工具调用/);
+  assert.equal(x.submitted(), 0);
+  assert.equal(x.store.value!.running, false);
+  assert.equal(x.store.value!.decisions.length, 0);
+  assert.equal(x.store.value!.paper.orders.length, 0);
+});
+
+test('an unconfirmed decision write cancels the review without sending a tool result', async t => {
+  const x = setup();
+  t.after(() => x.engine.dispose());
+  let cancelled = false;
+  const cancel = x.services.agentWork.cancel;
+  x.services.agentWork.cancel = async scope => {
+    cancelled = scope.executionId === 'exec';
+    return cancel(scope);
+  };
+  const save = x.store.save.bind(x.store);
+  x.store.save = async workspace => {
+    if (workspace.decisions.length) throw new Error('disk-full');
+    await save(workspace);
+  };
+  await x.engine.initialize();
+  await x.engine.modify(w => { w.agentBinding = 'binding'; w.running = true; });
+  await x.engine.scan(true);
+  assert.match(x.engine.snapshot().error, /无法确认评估决定已保存/);
+  assert.equal(cancelled, true);
   assert.equal(x.submitted(), 0);
   assert.equal(x.store.value!.running, false);
   assert.equal(x.store.value!.decisions.length, 0);

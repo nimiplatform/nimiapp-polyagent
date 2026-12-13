@@ -18,6 +18,29 @@ app_access:
   - agent.work
   - integration.consume
   - app.activity
+safety_profile:
+  intended_audience: adult
+  content_descriptors: [gambling]
+  ai:
+    direct_interaction: true
+    interaction_notice: absent
+    risk_features: []
+    subject_notice: not-applicable
+    outputs:
+      - modality: text
+        exposure: exportable
+        publication_control: not-applicable
+        in_product_notice: absent
+        export_visible_marking: absent
+        machine_readable_marking: absent
+  data_practices:
+    publisher_direct_external_network: true
+    telemetry: []
+    third_party_account: optional
+    user_content_sharing: none
+    commercial_features: []
+    sensitive_data_categories: [financial]
+  high_impact_decision_uses: []
 storage_policy:
   kind: app-owned-os-storage
   os_storage_disclosure:

@@ -524,7 +524,7 @@ export class PolyEngine {
     const started = await this.services.agentWork.start({
       agentHandle: agent.agentHandle,
       requestId: uid(),
-      prompt: '评估这笔受约束的近到期市场买入候选。调用 record_market_decision 留下明确决定。',
+      prompt: '评估这一笔候选市场。请调用一次 record_market_decision 提交 action、reason、ruleNumber。即使决定观察或跳过，也要调用该工具。普通文字回复无法保存决定。',
       work: {
         workId: `market:${m.id}:${uid()}`,
         instructions:
@@ -554,7 +554,7 @@ export class PolyEngine {
         tools: [
           {
             name: 'record_market_decision',
-            description: 'Save a candidate review. This never places an order.',
+            description: '提交本轮唯一的评估决定。仅保存决定，后续执行由应用按当前模式和风控规则处理。',
             inputSchemaJson: JSON.stringify({
               type: 'object',
               additionalProperties: false,
@@ -599,47 +599,59 @@ export class PolyEngine {
         for (const call of calls) {
           if (handled.has(call.callId)) continue;
           handled.add(call.callId);
-          let result: unknown;
-          let isError = false;
+          let review: z.infer<typeof reviewSchema>;
           try {
             if (call.name !== 'record_market_decision' || id)
               throw new Error('本轮只允许记录一次市场评估');
-            const { action, reason, ruleNumber } = reviewSchema.parse(JSON.parse(call.argumentsJson));
-            const evidence = rules[ruleNumber - 1];
-            if (ruleNumber !== 0 && evidence === undefined)
+            review = reviewSchema.parse(JSON.parse(call.argumentsJson));
+            if (review.ruleNumber > rules.length)
               throw new Error('引用的规则编号不属于当前市场');
-            id = uid();
-            const d: Decision = {
-              id,
-              market: m,
-              at: iso(),
-              action,
-              reason,
-              ...(evidence === undefined ? {} : { evidence }),
-              agentName: agent.displayName,
-              executionId: started.executionId,
-              complete: false,
-              quote: q,
-              policy: structuredClone(this.state().policy),
-              riskReasons: [],
-            };
+          } catch (e) {
+            await this.services.agentWork.submitToolResult({
+              ...scope,
+              callId: call.callId,
+              resultJson: JSON.stringify({ error: message(e) }),
+              isError: true,
+            });
             this.check(epoch);
+            continue;
+          }
+          const evidence = rules[review.ruleNumber - 1];
+          const decision: Decision = {
+            id: uid(),
+            market: m,
+            at: iso(),
+            action: review.action,
+            reason: review.reason,
+            ...(evidence === undefined ? {} : { evidence }),
+            agentName: agent.displayName,
+            executionId: started.executionId,
+            complete: false,
+            quote: q,
+            policy: structuredClone(this.state().policy),
+            riskReasons: [],
+          };
+          this.check(epoch);
+          try {
             await this.modify((w) => {
-              w.decisions.unshift(d);
+              w.decisions.unshift(decision);
               w.decisions = w.decisions.slice(0, 300);
             });
-            result = { saved: true, decisionId: id };
-          } catch (e) {
-            isError = true;
-            result = { error: message(e) };
+          } catch (cause) {
+            // A failed ledger write is not a tool argument the Agent can fix.
+            this.check(epoch);
+            await this.services.agentWork.cancel(scope).catch(() => undefined);
+            throw new Error('无法确认评估决定已保存，本轮不交易。请先核对账本。', { cause });
           }
+          id = decision.id;
           this.check(epoch);
           await this.services.agentWork.submitToolResult({
             ...scope,
             callId: call.callId,
-            resultJson: JSON.stringify(result),
-            isError,
+            resultJson: JSON.stringify({ saved: true, decisionId: id }),
+            isError: false,
           });
+          this.check(epoch);
         }
         const run = await this.services.agentWork.get(scope);
         this.check(epoch);
@@ -649,7 +661,11 @@ export class PolyEngine {
             const details = [run.message, run.reasonCode].filter(Boolean).join(' · ');
             throw new Error(details ? `${outcome}（${details}）` : outcome);
           }
-          if (!id) throw new Error('Agent 未保存有效决定，本轮不交易');
+          if (!id) {
+            throw new Error(handled.size
+              ? '助理提交的决定未通过校验，本轮不交易。请核对候选市场和结算规则。'
+              : '助理未提交决定，本轮不交易。请在 Nimi Home 确认伙伴的文字模型支持工具调用。');
+          }
           await this.modify((w) => {
             const d = w.decisions.find((d) => d.id === id)!;
             d.complete = true;
