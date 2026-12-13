@@ -574,7 +574,11 @@ export class PolyEngine {
         ],
       },
     }).catch((error: unknown) => {
-      if ((error as { reasonCode?: string } | null)?.reasonCode === 'AGENT_BUSY') return null;
+      const reason = (error as { reasonCode?: string } | null)?.reasonCode;
+      if (reason === 'AGENT_BUSY') return null;
+      if (reason === 'AI_CONFIG_NOT_FOUND' || (error instanceof Error && error.message === 'ai-config-not-found')) {
+        throw new Error('助理还没有可用的模型。请在 Nimi Home 为本地伙伴配置文字模型，再启动策略。', { cause: error });
+      }
       throw error;
     });
     if (!started) return null;

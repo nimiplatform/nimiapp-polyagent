@@ -167,6 +167,21 @@ test('a reference outside the supplied rules returns a tool error and writes no 
   assert.equal(x.store.value!.paper.orders.length, 0);
 });
 
+test('a missing agent model stops paper review and points to Home without recording an order', async t => {
+  const x = setup();
+  t.after(() => x.engine.dispose());
+  x.services.agentWork.start = async () => {
+    throw Object.assign(new Error('ai-config-not-found'), { reasonCode: 'AI_CONFIG_NOT_FOUND' });
+  };
+  await x.engine.initialize();
+  await x.engine.modify(w => { w.agentBinding = 'binding'; w.running = true; });
+  await x.engine.scan(true);
+  assert.match(x.engine.snapshot().error, /Nimi Home.*文字模型/);
+  assert.equal(x.store.value!.running, false);
+  assert.equal(x.store.value!.decisions.length, 0);
+  assert.equal(x.store.value!.paper.orders.length, 0);
+});
+
 test('a lost tool acknowledgement retains an incomplete decision and disarms future scans', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const x = setup();
