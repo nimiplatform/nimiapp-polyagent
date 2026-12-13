@@ -182,6 +182,25 @@ test('a missing agent model stops paper review and points to Home without record
   assert.equal(x.store.value!.paper.orders.length, 0);
 });
 
+test('a successful reply without a decision tool call stops paper trading even if the text looks like a decision', async t => {
+  const x = setup();
+  t.after(() => x.engine.dispose());
+  x.services.agentWork.listToolCalls = async () => [];
+  const get = x.services.agentWork.get;
+  x.services.agentWork.get = async scope => ({
+    ...await get(scope),
+    outputText: JSON.stringify({ action: 'buy', reason: 'Plain text only', ruleNumber: 0 }),
+  });
+  await x.engine.initialize();
+  await x.engine.modify(w => { w.agentBinding = 'binding'; w.running = true; });
+  await x.engine.scan(true);
+  assert.match(x.engine.snapshot().error, /未保存有效决定/);
+  assert.equal(x.submitted(), 0);
+  assert.equal(x.store.value!.running, false);
+  assert.equal(x.store.value!.decisions.length, 0);
+  assert.equal(x.store.value!.paper.orders.length, 0);
+});
+
 test('a lost tool acknowledgement retains an incomplete decision and disarms future scans', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const x = setup();
