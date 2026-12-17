@@ -10,6 +10,9 @@ locales:
   en:
     display_name: PolyAgent
     summary: Appoint a Nimi Agent to scan Polymarket markets, run rule-bounded strategies, and track paper or live orders and positions.
+  zh:
+    display_name: PolyAgent
+    summary: 让你的 Nimi Agent 监控预测市场、执行受约束策略并管理订单与持仓。
   zh-CN:
     display_name: PolyAgent
     summary: 让你的 Nimi Agent 监控预测市场、执行受约束策略并管理订单与持仓。
@@ -59,6 +62,102 @@ storage_policy:
       expected_size_band: Typically KiB to MiB of JSON, grows with orders.
 metadata:
   icon: assets/app-icon.png
+  storefront:
+    schema_version: 2
+    default_locale: en
+    primary_genre: ai-agents
+    brand:
+      accent_color: "#0F7476"
+      surface_tone: dark
+    locales:
+      en:
+        tagline: Test a prediction market strategy with virtual funds and review each decision.
+        highlights:
+          - id: 01-desk
+            title: Set your limits first
+            description: Choose a Nimi Agent and set price and budget limits. Paper Trading lets you test the strategy without connecting a wallet.
+            showcase_id: 01-desk
+          - id: 02-decisions
+            title: Read the reasoning
+            description: Open a decision to compare the Agent’s reasoning with the market rules and prices it considered.
+            showcase_id: 02-decisions
+          - id: 04-orders
+            title: Follow a paper order
+            description: Check how much of each order was filled in the simulation. You can export the ledger to review it later.
+            showcase_id: 04-orders
+      zh: &storefront-zh
+        tagline: 先用模拟资金试跑预测市场策略，再逐条查看助理的判断。
+        highlights:
+          - id: 01-desk
+            title: 先划定策略边界
+            description: 选一位 Nimi 助理，设置入场价区间和资金上限。使用模拟交易就能试跑，无需连接钱包。
+            showcase_id: 01-desk
+          - id: 02-decisions
+            title: 回看当时的判断
+            description: 展开一条决定，把助理的判断理由与当时的报价、结算规则放在一起核对。
+            showcase_id: 02-decisions
+          - id: 04-orders
+            title: 跟踪模拟订单
+            description: 查看每笔模拟订单成交了多少、剩余部分如何处理。可以导出账本，留待复盘。
+            showcase_id: 04-orders
+      zh-CN: *storefront-zh
+    media:
+      capsule_wide:
+        default: assets/storefront/capsule-wide.webp
+        alt:
+          en: A brass balance weighs three pale pyramids against an emerald glass sphere.
+          zh: 黄铜天平的一端放着三座浅色棱锥，另一端是一颗翠绿色玻璃球。
+      hero_banner:
+        default: assets/storefront/hero-banner.webp
+        alt:
+          en: A green glass sphere sits where a brass track divides into two paths above a dark green table.
+          zh: 深绿色桌面上，一颗绿色玻璃球停在黄铜轨道的分岔处。
+        focal_point:
+          x: 0.79
+          y: 0.38
+      showcase:
+        - id: 01-desk
+          kind: poster
+          target_carrier: desktop
+          is_fictional_sample: true
+          title:
+            en: A market outside the limits
+            zh: 一笔没通过检查的候选
+          caption:
+            en: The bid and ask are too far apart for this paper strategy. The desk shows the failed check next to the example order book.
+            zh: 候选市场的买卖价差超出模拟策略上限。点选这一行，就能在旁边的盘口看到未通过的原因。
+          alt:
+            en: A five-market list in the Chinese trading desk shows a selected electricity market with a failed spread check.
+            zh: 模拟交易工作台列出五个候选市场，右侧展开用电量市场的盘口和价差超限提示。
+          default: assets/storefront/01-desk.webp
+        - id: 02-decisions
+          kind: poster
+          target_carrier: desktop
+          is_fictional_sample: true
+          title:
+            en: Why the Agent paused
+            zh: 助理为何继续观察？
+          caption:
+            en: Compare an entry decision with one left under observation. The example log records the reasoning and cites the relevant settlement rule.
+            zh: 把建议入场和继续观察的两条决定放在一起看。示例记录中列出了判断理由和引用的结算规则。
+          alt:
+            en: The Chinese Agent Decisions view shows two assessments and a timestamped paper trading log.
+            zh: 「Agent 决策」左侧展开两条评估及引用依据，右侧按时间列出模拟运行记录。
+          default: assets/storefront/02-decisions.webp
+        - id: 04-orders
+          kind: poster
+          target_carrier: desktop
+          is_fictional_sample: true
+          title:
+            en: Inside the paper ledger
+            zh: 逐笔核对模拟成交
+          caption:
+            en: The sample ledger includes a partial fill with the balance canceled. All amounts and fills shown are simulated.
+            zh: 示例账本中有一笔订单只成交了一部分，剩余部分已取消。图中金额和成交情况均为模拟数据。
+          alt:
+            en: A Chinese order table lists buy and sell amounts, estimated fees and the status of four simulated orders.
+            zh: 中文订单账本列出四笔模拟买卖的成交额、预估费用和订单状态。
+          default: assets/storefront/04-orders.webp
   release_notes: RELEASE_NOTES.md
   author: Nimi Team
   homepage_url: https://github.com/nimiplatform/nimiapp-polyagent
