@@ -43,9 +43,9 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@napi-rs/keyring": "2.1.0",
-    "@nimiplatform/app-shell": "^0.27.0",
+    "@nimiplatform/app-shell": "^0.28.0",
     "@nimiplatform/kit": "^0.27.0",
-    "@nimiplatform/sdk": "^0.27.0",
+    "@nimiplatform/sdk": "^0.27.1",
     "@polymarket/bindings": "0.11.0",
     "@polymarket/client": "0.11.0",
     "decimal.js": "^10.6.0",
@@ -59,7 +59,7 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
-    "@nimiplatform/app-tools": "^0.18.0",
+    "@nimiplatform/app-tools": "^0.18.1",
     "@nimiplatform/nimi-coding": "^0.7.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.19.2",

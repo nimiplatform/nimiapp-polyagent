@@ -5,15 +5,6 @@ import type {
   NimiScopeChangeReason,
 } from '@nimiplatform/app-shell';
 
-export const REVOCATION_REASON_CODES: ReadonlySet<string> = new Set([
-  'RUNTIME_CLIENT_SOURCE_PAUSED',
-  'RUNTIME_CLIENT_NOT_ADMITTED',
-  'SOURCE_NOT_ALLOWED',
-  'RUNTIME_CLIENT_CONTEXT_INVALID',
-  'PRIMARY_RUNTIME_BINDING_CHANGED',
-  'RUNTIME_CLIENT_SOURCE_CHANGED',
-]);
-
 export interface WebSessionScopeChangeDetail {
   readonly scope: NimiAppScope | null;
   readonly viewKey: string | null;
@@ -35,12 +26,8 @@ export const INITIAL_WEB_SESSION_VIEW_STATE: WebSessionViewState = Object.freeze
   hadPrivateSession: false,
 });
 
-export function isRevocationReasonCode(reasonCode: string | null | undefined): boolean {
-  return typeof reasonCode === 'string' && REVOCATION_REASON_CODES.has(reasonCode);
-}
-
 export function isSnapshotRevoked(snapshot: NimiAppSessionSnapshot): boolean {
-  return snapshot.pendingRevocation || isRevocationReasonCode(snapshot.issue?.reasonCode);
+  return snapshot.revoked;
 }
 
 export function resolveStableViewKey(options: {
@@ -54,8 +41,8 @@ export function resolveStableViewKey(options: {
       ? scope
       : snapshot?.runtime.status === 'connected'
         ? snapshot.runtime.scope
-        : snapshot?.webView?.scope ?? null;
-  return detailViewKey ?? snapshot?.webView?.viewKey ?? activeScope?.viewKey ?? null;
+        : snapshot?.view?.scope ?? null;
+  return detailViewKey ?? snapshot?.view?.viewKey ?? activeScope?.viewKey ?? null;
 }
 
 function sameView(
@@ -94,7 +81,7 @@ export function applyScopeChangeEvent(
   detail: WebSessionScopeChangeDetail,
   snapshot: NimiAppSessionSnapshot,
 ): WebSessionViewState {
-  // Check pendingRevocation and all 6 @nimiplatform/app-shell revocation reason codes FIRST.
+  // A revoked session takes precedence over connection and sign-out events.
   if (detail.reason === 'revoked' || isSnapshotRevoked(snapshot)) {
     return clearedState(state, true, false);
   }
@@ -147,7 +134,7 @@ export function applyScopeChangeEvent(
     detail.scope ??
     (snapshot.runtime.status === 'connected'
       ? snapshot.runtime.scope
-      : snapshot.webView?.scope ?? null);
+      : snapshot.view?.scope ?? null);
   const nextViewKey = resolveStableViewKey({
     detailViewKey: detail.viewKey,
     snapshot,
@@ -177,7 +164,7 @@ export function applySnapshotState(
   state: WebSessionViewState,
   snapshot: NimiAppSessionSnapshot,
 ): WebSessionViewState {
-  // Check pendingRevocation and all 6 @nimiplatform/app-shell revocation reason codes FIRST.
+  // A revoked session takes precedence over connection and sign-out events.
   if (isSnapshotRevoked(snapshot)) {
     return clearedState(state, true, false);
   }
@@ -237,10 +224,10 @@ export function applySnapshotState(
   if (state.revoked) {
     return clearedState(state, true, false);
   }
-  if (snapshot.webView) {
+  if (snapshot.view) {
     const scope =
-      snapshot.webView.scope && !snapshot.webView.scope.signal.aborted
-        ? snapshot.webView.scope
+      snapshot.view.scope && !snapshot.view.scope.signal.aborted
+        ? snapshot.view.scope
         : null;
     const viewKey = resolveStableViewKey({ snapshot, scope });
     if (!viewKey) {
