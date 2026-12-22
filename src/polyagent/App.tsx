@@ -180,7 +180,8 @@ export function PolyAgentApp({
       </div>
     );
   const s = snapshot!,
-    ledger = w[w.mode],
+    effectiveMode = paperOnly ? 'paper' : w.mode,
+    ledger = w[effectiveMode],
     positions = ledger.positions.filter((p) => !p.settled && p.shares > 0),
     exposure = positions.reduce((sum, p) => sum + p.costUsd, 0);
   const markets = w.markets.filter((m) =>
@@ -235,9 +236,9 @@ export function PolyAgentApp({
             <p>{descriptions[view]}</p>
           </div>
           <div className="pa-header-actions">
-            <span className={`pa-mode ${w.mode}`}>
-              {w.mode === 'paper' ? <FlaskConical size={15} /> : <AlertCircle size={15} />}
-              {w.mode === 'paper'
+            <span className={`pa-mode ${effectiveMode}`}>
+              {effectiveMode === 'paper' ? <FlaskConical size={15} /> : <AlertCircle size={15} />}
+              {effectiveMode === 'paper'
                 ? '模拟交易'
                 : s.executor?.mode === 'observe'
                   ? '真实账户 · 观察模式'
@@ -256,8 +257,8 @@ export function PolyAgentApp({
             </button>
           </div>
         </header>
-        <div className={`pa-mode-notice ${w.mode}`}>
-          {w.mode === 'paper' ? (
+        <div className={`pa-mode-notice ${effectiveMode}`}>
+          {effectiveMode === 'paper' ? (
             <>
               <FlaskConical size={16} />
               <span>真实行情 · 虚拟资金。成交按读取到的盘口模拟，不会发送真实订单。</span>
@@ -514,15 +515,15 @@ export function PolyAgentApp({
           <>
             <div className="pa-balance-strip">
               <div>
-                <span>{w.mode === 'paper' ? '模拟可用资金' : '最近核对的账户资金'}</span>
-                <strong>{usd(w.mode === 'live' ? s.account?.cashUsd : ledger.cashUsd)}</strong>
+                <span>{effectiveMode === 'paper' ? '模拟可用资金' : '最近核对的账户资金'}</span>
+                <strong>{usd(effectiveMode === 'live' ? s.account?.cashUsd : ledger.cashUsd)}</strong>
               </div>
               <div>
                 <span>持仓成本</span>
                 <strong>{usd(exposure)}</strong>
               </div>
               <div>
-                <span>{w.mode === 'paper' ? '模拟已实现盈亏' : '已实现盈亏估算'}</span>
+                <span>{effectiveMode === 'paper' ? '模拟已实现盈亏' : '已实现盈亏估算'}</span>
                 <strong className={ledger.realizedPnlUsd < 0 ? 'negative' : 'positive'}>
                   {usd(ledger.realizedPnlUsd)}
                 </strong>
@@ -558,7 +559,7 @@ export function PolyAgentApp({
                           <td>{usd(p.costUsd)}</td>
                           <td>{p.payout !== null ? `结算 $${p.payout}` : price(p.lastBid)}</td>
                           <td>
-                            {p.payout !== null && w.mode === 'live' ? (
+                            {p.payout !== null && !paperOnly && w.mode === 'live' ? (
                               <Button
                                 disabled={busy}
                                 onClick={() => void run('redeem', { id: p.id })}
@@ -596,12 +597,12 @@ export function PolyAgentApp({
               <div>
                 <h2>订单与成交</h2>
                 <p>
-                  {w.mode === 'paper'
+                  {effectiveMode === 'paper'
                     ? '模拟订单使用读取到的盘口深度，未成交余量自动取消。'
                     : '只计入交易所已确认成交，结果不明时停止新入场。'}
                 </p>
               </div>
-              {w.mode === 'live' &&
+              {!paperOnly && w.mode === 'live' &&
                 (w.connectionRef ? (
                   <Button disabled={busy} onClick={() => void run('reconcile')}>
                     核对实盘订单
@@ -649,7 +650,7 @@ export function PolyAgentApp({
                           >
                             {statusLabel[o.status]}
                           </span>
-                          {o.mode === 'live' && ['open', 'unconfirmed'].includes(o.status) && (
+                          {!paperOnly && o.mode === 'live' && ['open', 'unconfirmed'].includes(o.status) && (
                             <button
                               className="pa-text-button"
                               disabled={busy}
@@ -934,12 +935,12 @@ function Settings({
         e.preventDefault();
         void run('configure', {
           input: {
-            mode,
+            mode: paperOnly ? 'paper' : mode,
             signingMethod,
             agentBinding: agent || null,
             connectionRef: connection || null,
             policy,
-            liveLimitsConfirmed: mode === 'live' && confirmed,
+            liveLimitsConfirmed: paperOnly ? false : mode === 'live' && confirmed,
             notifyHome: notify,
           },
         });
@@ -1054,7 +1055,7 @@ function Settings({
           {field('maxCandidatesPerScan', '每轮最多评估', '个市场', 1)}
         </div>
       </section>
-      {mode === 'live' && (
+      {!paperOnly && mode === 'live' && (
         <section className="pa-surface">
           <div className="pa-section-head">
             <div>
@@ -1227,7 +1228,7 @@ function Settings({
                 <code>{s.account.wallet || '未配置钱包'}</code>
               </div>
             )}
-            {mode === 'live' && (
+            {!paperOnly && mode === 'live' && (
               <label className="pa-check pa-live-confirm">
                 <input
                   type="checkbox"

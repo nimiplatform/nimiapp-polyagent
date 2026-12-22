@@ -98,3 +98,79 @@ test('connection loss during the initial ledger read prevents any stale write', 
   await assert.rejects(createPaperWorkbench(client, scope.signal).call('snapshot'));
   assert.equal(writes, 0);
 });
+
+test('Web workbench blocks live ledger and rejects all wallet, executor, and live trading commands', async () => {
+  const liveStored = newWorkspace();
+  liveStored.mode = 'live';
+  const liveBytes = new TextEncoder().encode(JSON.stringify(liveStored));
+  const liveClient = {
+    agentWork: { listReferences: async () => [] },
+    storage: {
+      assets: {
+        list: async () => ({ assets: [{ relativePath: 'polyagent/workspace.json' }] }),
+        read: async () => ({ asset: { sizeBytes: liveBytes.length, sha256: 'rev-1' }, body: [liveBytes] }),
+        write: async () => {
+          throw new Error('must not write live workspace from web');
+        },
+      },
+    },
+    activity: {},
+    get integration() {
+      throw new Error('Web must not acquire a trading connection');
+    },
+  } as unknown as NimiAppRuntimeClient;
+
+  const liveAbort = new AbortController();
+  await assert.rejects(
+    createPaperWorkbench(liveClient, liveAbort.signal).call('snapshot'),
+    /实盘模式/,
+  );
+
+  const paperStored = newWorkspace();
+  let paperBytes = new TextEncoder().encode(JSON.stringify(paperStored));
+  let rev = 'rev-paper';
+  const paperClient = {
+    agentWork: { listReferences: async () => [] },
+    storage: {
+      assets: {
+        list: async () => ({ assets: [{ relativePath: 'polyagent/workspace.json' }] }),
+        read: async () => ({ asset: { sizeBytes: paperBytes.length, sha256: rev }, body: [paperBytes] }),
+        write: async ({ body }: { body: Uint8Array }) => {
+          paperBytes = new Uint8Array(body);
+          rev = 'rev-paper-2';
+          return { sha256: rev };
+        },
+      },
+    },
+    activity: {},
+    get integration() {
+      throw new Error('Web must not acquire a trading connection');
+    },
+  } as unknown as NimiAppRuntimeClient;
+
+  const paperAbort = new AbortController();
+  const workbench = createPaperWorkbench(paperClient, paperAbort.signal);
+  try {
+    const blockedCommands = [
+      'executor.start',
+      'executor.stop',
+      'executor.load',
+      'executor.copy-token',
+      'wallet.import',
+      'wallet.status',
+      'wallet.delete',
+      'browser-wallet.open',
+      'browser-wallet.status',
+      'browser-wallet.disconnect',
+      'account',
+      'reconcile',
+      'cancel',
+      'redeem',
+    ];
+    for (const command of blockedCommands) {
+      await assert.rejects(workbench.call(command), /仅可在桌面端/);
+    }
+  } finally {
+    paperAbort.abort();
+  }
+});

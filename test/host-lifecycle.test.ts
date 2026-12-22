@@ -31,3 +31,37 @@ test('Host service stop and shutdown close the executor even when the ledger sto
   await assert.rejects(host.shutdown(), /storage-unavailable/);
   assert.equal(closes, 2);
 });
+
+test('Host invalidate unconditionally disposes engine, stops executor/activity, and blocks stale calls', async (t) => {
+  let executorStops = 0;
+  let engineDisposes = 0;
+  let activityStops = 0;
+  t.mock.method(PolyEngine.prototype, 'initialize', async () => {});
+  t.mock.method(PolyEngine.prototype, 'dispose', () => {
+    engineDisposes++;
+  });
+  t.mock.method(ExecutorManager.prototype, 'stop', async () => {
+    executorStops++;
+  });
+  const host = createPolyAgentHost(
+    () => {},
+    async () => {},
+    async () => {},
+  );
+  host.bind({
+    storage: {},
+    activity: {
+      onOpenRequest: () => ({
+        stop: async () => {
+          activityStops++;
+        },
+      }),
+    },
+  } as never);
+  await host.handlers['polyagent.snapshot']({} as never);
+  host.invalidate();
+  assert.equal(engineDisposes, 1);
+  assert.equal(executorStops, 1);
+  assert.equal(activityStops, 1);
+  await assert.rejects(host.handlers['polyagent.snapshot']({} as never), /Nimi 连接尚未就绪/);
+});

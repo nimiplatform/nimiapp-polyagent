@@ -1,16 +1,20 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  waitForNimiShell,
-  type NimiAppWebView,
-} from '@nimiplatform/app-shell';
+import { waitForNimiShell } from '@nimiplatform/app-shell';
 import { NimiThemeProvider, TooltipProvider } from '@nimiplatform/kit/ui';
+import {
+  applyRevokedEvent,
+  applyScopeChangeEvent,
+  applySnapshotState,
+  INITIAL_WEB_SESSION_VIEW_STATE,
+  type WebSessionViewState,
+} from '../src/polyagent/web-session-view.js';
 import '../src/styles.css';
 
 const PaperWorkspace = lazy(() => import('./PaperWorkspace.js'));
 
 function WebApp() {
-  const [view, setView] = useState<NimiAppWebView | null>(null);
+  const [sessionView, setSessionView] = useState<WebSessionViewState>(INITIAL_WEB_SESSION_VIEW_STATE);
   const [shellError, setShellError] = useState('');
 
   useEffect(() => {
@@ -18,15 +22,34 @@ function WebApp() {
     void waitForNimiShell({ signal: controller.signal })
       .then((shell) => {
         if (controller.signal.aborted) return;
-        const sync = () => {
-          const { identity, pendingRevocation, webView } = shell.snapshot;
-          setView(identity.status === 'signed-in' && !pendingRevocation ? webView : null);
-        };
         const { signal } = controller;
-        shell.addEventListener('nimi:state-change', sync, { signal });
-        shell.addEventListener('nimi:scope-change', sync, { signal });
-        shell.addEventListener('nimi:revoked', () => setView(null), { signal });
-        sync();
+        const syncSnapshot = () => {
+          setSessionView((current) => applySnapshotState(current, shell.snapshot));
+        };
+        shell.addEventListener(
+          'nimi:state-change',
+          (event) => {
+            setSessionView((current) => applySnapshotState(current, event.detail.snapshot));
+          },
+          { signal },
+        );
+        shell.addEventListener(
+          'nimi:scope-change',
+          (event) => {
+            setSessionView((current) =>
+              applyScopeChangeEvent(current, event.detail, shell.snapshot),
+            );
+          },
+          { signal },
+        );
+        shell.addEventListener(
+          'nimi:revoked',
+          () => {
+            setSessionView((current) => applyRevokedEvent(current));
+          },
+          { signal },
+        );
+        syncSnapshot();
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -35,6 +58,8 @@ function WebApp() {
 
     return () => controller.abort();
   }, []);
+
+  const view = sessionView.view;
 
   return (
     <div className="h-full min-h-0 overflow-hidden">
