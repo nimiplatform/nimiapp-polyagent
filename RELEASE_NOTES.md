@@ -1,3 +1,9 @@
+## 0.1.2
+
+- Strategy & Connections now shows what your Agent receives for each review. Alongside market data and rules, this includes the current mode, strategy settings and checks including exposure calculated from the ledger. If you choose a cloud model, this information may be sent to its provider.
+- On macOS, the import form briefly handles your private key. Submitting clears the field and passes the key to the desktop app for storage in Keychain.
+- Windows keeps paper trading and existing Nimi connections. Private key import and the bundled trading service are available only on macOS. On Windows, account access and browser wallet signing require a separately configured compatible executor. Saved trading modes stay unchanged.
+
 ## 0.1.1
 
 - If a review stops, you can tell whether the Agent omitted the decision, submitted an invalid one, or could not save it to the ledger.

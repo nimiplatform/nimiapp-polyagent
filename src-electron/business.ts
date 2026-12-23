@@ -32,7 +32,7 @@ export function createPolyAgentHost(
   const handlers: Record<string, NimiElectronCommandHandler> = {
     'polyagent.snapshot': async () => ({
       ...(await current()).snapshot(),
-      executor: executor.status(),
+      ...(process.platform === 'darwin' ? { executor: executor.status() } : {}),
     }),
     'polyagent.executor.start': async ({ payload }) => {
       if (executorControlBusy) throw new Error('服务操作正在进行');

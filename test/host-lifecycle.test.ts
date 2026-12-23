@@ -22,7 +22,8 @@ test('Host service stop and shutdown close the executor even when the ledger sto
     storage: {},
     activity: { onOpenRequest: () => ({ stop: async () => {} }) },
   } as never);
-  await host.handlers['polyagent.snapshot']({} as never);
+  const snapshot = await host.handlers['polyagent.snapshot']({} as never);
+  assert.equal(Object.hasOwn(snapshot as object, 'executor'), process.platform === 'darwin');
   await assert.rejects(
     host.handlers['polyagent.executor.stop']({} as never),
     /storage-unavailable/,

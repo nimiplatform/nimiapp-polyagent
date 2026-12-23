@@ -17,8 +17,10 @@ In Nimi Home, choose a text model that supports tool calls for the appointed Age
 
 ## Three Operating Modes
 
+Paper trading works on macOS and Windows. The bundled trading service and private key import require macOS Keychain. On Windows, reading a real account or trading live requires a separate compatible executor connected through Nimi, even with a browser wallet. Your saved mode and connections are preserved.
+
 - **Paper Trading (Default)**: Uses live Polymarket market and order-book data against an isolated virtual ledger with no wallet required and no real funds spent. Simulated fills and fee estimates are modeled assumptions, not exchange executions.
-- **Observation Mode**: Connects to your local executor via Nimi Integration permissions (`integration.consume`) to read live account balances and order statuses while rejecting all trade submissions and financial writes.
+- **Observation mode** uses an authorized connection to read real account balances and order statuses. In this mode the executor rejects trade submissions and financial writes.
 - **Live Trading**: Must be enabled separately in **Strategy & Connections** after starting the executor, granting trading permissions, and explicitly confirming per-order and exposure limits. Live mode never inherits paper cash or paper orders.
 
 Restarting the App or losing the Nimi session preserves your ledger but **always keeps trading stopped—it never automatically re-arms**. Review your active mode and any unconfirmed actions before starting again.
@@ -27,9 +29,10 @@ Restarting the App or losing the Nimi session preserves your ledger but **always
 
 ## Runtime, Models & Data Handling
 
-- **Primary PC & AI Routing**: PolyAgent runs natively on your primary PC under Nimi Home supervision. Market reviews execute through your appointed Nimi Agent (`agent.work`), following whichever Local or Cloud model configuration is assigned to that Agent in Nimi. When using a Cloud model, the candidate market metadata, order-book snapshot, and settlement rules for that turn are sent to the configured provider.
+- **Agent reviews** include the candidate market, settlement rules, order book snapshot, current mode and strategy settings, including per-order, per-event and total exposure limits. Your Agent also receives the entry checks, including eligibility, reasons, bid and ask prices, and exposure calculated from the current ledger (unsettled position costs plus funds reserved for pending buy orders). The Agent uses the model you select in Nimi. If you choose a cloud model, this information may be sent to its provider.
 - **Market & Ledger Storage**: Public market listings, order books, and resolution data are read from Polymarket public services. Strategy settings, Agent decisions, and paper/live ledgers are stored in Nimi App managed storage on your PC.
-- **Executor & Key Custody**: When the optional local executor is enabled, submission journals and process locks are stored locally (default `~/.polyagent-executor/**`, configurable) without wallet private keys. On macOS, one-time imported signing keys and executor secrets are stored directly in macOS Keychain; private keys never enter the renderer, Agent prompts, or App ledger. You may also choose interactive signing through an EIP-1193/EIP-6963 browser wallet.
+- **Private key import and signing** are optional. During a one-time import on macOS, the form in the app briefly holds your signing key. When you submit, the form clears the field and passes the key to the desktop app for storage in Keychain. The app records the wallet and signer addresses, credential reference and import time. It does not put the private key in the ledger or send it to your Agent. You can also choose to confirm each signature in a browser wallet.
+- **The bundled trading service** stores its credentials in macOS Keychain. It keeps submission journals and process locks in a local directory (default `~/.polyagent-executor/**`, configurable) without wallet private keys.
 
 ---
 
@@ -37,5 +40,5 @@ Restarting the App or losing the Nimi session preserves your ledger but **always
 
 - **Experimental Tool**: PolyAgent is an experimental research and trading assistant. It is not financial advice and makes no low-risk or profitability claims. High displayed prices are market observations, not guaranteed outcomes, and scheduled end times do not always match final resolution times.
 - **Execution & Exit Bounds**: An accepted order is not necessarily filled or settled. Stop-loss and take-profit rules govern order submission and cannot guarantee fills or cap eventual loss. If a live submission result is unconfirmed, the engine halts new entries until you reconcile it.
-- **Platform & Web Status**: Direct system Keychain private-key import is specific to macOS; Windows desktop supports Paper Trading and interactive browser-wallet signing with a configured executor. Real-money order placement and redemption remain user-enabled actions at your own risk. No publicly hosted Web edition is currently published.
+- The browser workbench supports paper trading only. Real-money orders and redemption require your explicit setup on desktop and carry financial risk.
 - **Support**: Report issues at [PolyAgent GitHub Issues](https://github.com/nimiplatform/nimiapp-polyagent/issues) with the active mode and error details—never include private keys, passphrases, or account credentials.

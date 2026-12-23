@@ -267,9 +267,11 @@ export function PolyAgentApp({
             <>
               <AlertCircle size={16} />
               <span>
-                {s.executor?.mode === 'observe'
-                  ? '当前只读取真实账户，不允许买卖。可在策略与连接中由你启用实盘服务。'
-                  : '实盘由所选 Nimi Integration 交易连接执行，服务启用、交易权限和策略启动分别生效。'}
+                {!s.executor
+                  ? '当前仍为实盘模式。本机无法启动随附的交易服务，操作真实账户需另行配置兼容的执行器。'
+                  : s.executor.mode === 'observe'
+                    ? '当前只读取真实账户，不允许买卖。可在策略与连接中由你启用实盘服务。'
+                    : '实盘由所选 Nimi Integration 交易连接执行，服务启用、交易权限和策略启动分别生效。'}
               </span>
             </>
           )}
@@ -845,7 +847,7 @@ function Empty({
     </div>
   );
 }
-function Settings({
+export function Settings({
   call,
   paperOnly,
   workspace: w,
@@ -969,6 +971,9 @@ function Settings({
               ))}
             </select>
           </label>
+          <p className="pa-muted">
+            每次评估都会向助理发送候选市场、结算规则、盘口快照、当前模式、策略参数（含资金上限）和账本检查结果（含敞口金额）。若助理使用云端模型，这些信息可能会发送给模型服务商。
+          </p>
           {s.agentError && <p className="pa-form-error">{s.agentError}</p>}
           {!paperOnly && <div className="pa-mode-picker">
             <label>
@@ -983,22 +988,24 @@ function Settings({
                 <small>真实行情、虚拟资金，无需连接钱包</small>
               </span>
             </label>
-            <label>
-              <input
-                type="radio"
-                name="mode"
-                checked={mode === 'live' && signingMethod === 'keychain'}
-                onChange={() => {
-                  setMode('live');
-                  setSigningMethod('keychain');
-                  setConfirmed(false);
-                }}
-              />
-              <span>
-                <b>导入私钥</b>
-                <small>私钥保存在 Keychain，按确认的额度自动交易</small>
-              </span>
-            </label>
+            {s.executor && (
+              <label>
+                <input
+                  type="radio"
+                  name="mode"
+                  checked={mode === 'live' && signingMethod === 'keychain'}
+                  onChange={() => {
+                    setMode('live');
+                    setSigningMethod('keychain');
+                    setConfirmed(false);
+                  }}
+                />
+                <span>
+                  <b>导入私钥</b>
+                  <small>私钥保存在 Keychain，按确认的额度自动交易</small>
+                </span>
+              </label>
+            )}
             <label>
               <input
                 type="radio"
@@ -1016,6 +1023,12 @@ function Settings({
               </span>
             </label>
           </div>}
+          {!paperOnly && !s.executor && (
+            <p className="pa-muted">
+              {mode === 'live' && signingMethod === 'keychain' && '已保留原有的私钥签名设置。'}
+              私钥导入和随附的交易服务仅支持 macOS。在本机使用浏览器钱包也需另行配置兼容的执行器，并通过 Nimi 连接。
+            </p>
+          )}
           <label className="pa-check">
             <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
             将订单变化发送到 Nimi Home
@@ -1059,7 +1072,7 @@ function Settings({
         <section className="pa-surface">
           <div className="pa-section-head">
             <div>
-              <h2>{signingMethod === 'keychain' ? '私钥与交易连接' : '钱包与交易连接'}</h2>
+              <h2>{signingMethod === 'wallet' ? '钱包与交易连接' : s.executor ? '私钥与交易连接' : '交易连接'}</h2>
               <p>
                 选择对应签名方式的 Nimi
                 交易连接。先保存连接，再核对账户；确认资金上限后才能启动实盘。
@@ -1067,7 +1080,7 @@ function Settings({
             </div>
           </div>
           <div className="pa-form-body">
-            {signingMethod === 'keychain' && (
+            {s.executor && signingMethod === 'keychain' && (
               <div className="pa-wallet-import">
                 <h3>macOS Keychain 钱包</h3>
                 {w.wallet ? (
@@ -1111,7 +1124,8 @@ function Settings({
                 ) : (
                   <>
                     <p className="pa-muted">
-                      一次性导入后即清空输入。私钥保存在系统钥匙串（Keychain）中，不会写入普通文件、环境配置、模型上下文或账本。钥匙串可访问时，自动交易会按需签名，无需逐笔验证 Touch ID。</p>
+                      一次性导入时，此表单会暂时接收私钥。提交时会清空输入框，并将私钥交给桌面应用存入系统钥匙串（Keychain）。私钥不会发送给助理或写入账本。钥匙串可访问时，自动交易会按需签名，无需逐笔验证 Touch ID。
+                    </p>
                     <label className="pa-field">
                       <span>Polymarket 账户钱包地址</span>
                       <input
@@ -1158,26 +1172,28 @@ function Settings({
                 running={w.running}
               />
             )}
-            <ExecutorSetup
-              call={call}
-              workspace={w}
-              busy={busy}
-              status={s.executor}
-              onLoaded={(info) => {
-                setSigningMethod(info.signingMethod);
-                setConfirmed(false);
-                setPolicy((current) => ({
-                  ...current,
-                  orderUsd: Math.min(current.orderUsd, info.limits.maxOrderUsd),
-                  maxExposureUsd: Math.min(current.maxExposureUsd, info.limits.maxExposureUsd),
-                  maxEventExposureUsd: Math.min(
-                    current.maxEventExposureUsd,
-                    info.limits.maxExposureUsd,
-                  ),
-                  maxLossUsd: Math.min(current.maxLossUsd, info.limits.maxBuyBudgetUsd),
-                }));
-              }}
-            />
+            {s.executor && (
+              <ExecutorSetup
+                call={call}
+                workspace={w}
+                busy={busy}
+                status={s.executor}
+                onLoaded={(info) => {
+                  setSigningMethod(info.signingMethod);
+                  setConfirmed(false);
+                  setPolicy((current) => ({
+                    ...current,
+                    orderUsd: Math.min(current.orderUsd, info.limits.maxOrderUsd),
+                    maxExposureUsd: Math.min(current.maxExposureUsd, info.limits.maxExposureUsd),
+                    maxEventExposureUsd: Math.min(
+                      current.maxEventExposureUsd,
+                      info.limits.maxExposureUsd,
+                    ),
+                    maxLossUsd: Math.min(current.maxLossUsd, info.limits.maxBuyBudgetUsd),
+                  }));
+                }}
+              />
+            )}
             <label className="pa-field">
               <span>Nimi Integration 连接</span>
               <select
@@ -1355,7 +1371,7 @@ function ExecutorSetup({
   call: WorkbenchCall;
   workspace: Workspace;
   busy: boolean;
-  status: EngineSnapshot['executor'];
+  status: NonNullable<EngineSnapshot['executor']>;
   onLoaded: (info: ExecutorInfo) => void;
 }) {
   const [file, setFile] = useState(w.executorConfigPath ?? ''),
