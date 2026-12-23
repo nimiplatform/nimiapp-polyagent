@@ -244,7 +244,7 @@ export function PolyAgentApp({
                   ? '真实账户 · 观察模式'
                   : w.signingMethod === 'wallet'
                     ? '钱包确认交易'
-                    : '私钥自动交易'}
+                    : s.executor ? '私钥自动交易' : '实盘 · 外部执行器签名'}
             </span>
             <button
               className="pa-icon"
@@ -915,6 +915,10 @@ export function Settings({
     [connection, setConnection] = useState(w.connectionRef ?? ''),
     [confirmed, setConfirmed] = useState(false),
     [notify, setNotify] = useState(w.notifyHome);
+  const savedKeySigning = w.signingMethod === 'keychain' && (w.mode === 'live' || !!w.connectionRef);
+  const showKeySigning = !!s.executor || savedKeySigning || s.connections.length > 0;
+  const missingRef = !s.executor && w.connectionRef &&
+    !s.connections.some((target) => target.targetRef === w.connectionRef) ? w.connectionRef : null;
   const field = (key: keyof Policy, label: string, unit: string, step: number) => (
     <label className="pa-field" key={key}>
       <span>{label}</span>
@@ -988,7 +992,7 @@ export function Settings({
                 <small>真实行情、虚拟资金，无需连接钱包</small>
               </span>
             </label>
-            {s.executor && (
+            {showKeySigning && (
               <label>
                 <input
                   type="radio"
@@ -1001,8 +1005,12 @@ export function Settings({
                   }}
                 />
                 <span>
-                  <b>导入私钥</b>
-                  <small>私钥保存在 Keychain，按确认的额度自动交易</small>
+                  <b>{s.executor ? '导入私钥' : '外部执行器签名'}</b>
+                  <small>
+                    {s.executor
+                      ? '私钥保存在 Keychain，按确认的额度自动交易'
+                      : '仅适用于已配置私钥自动签名的外部执行器'}
+                  </small>
                 </span>
               </label>
             )}
@@ -1025,8 +1033,7 @@ export function Settings({
           </div>}
           {!paperOnly && !s.executor && (
             <p className="pa-muted">
-              {mode === 'live' && signingMethod === 'keychain' && '已保留原有的私钥签名设置。'}
-              私钥导入和随附的交易服务仅支持 macOS。在本机使用浏览器钱包也需另行配置兼容的执行器，并通过 Nimi 连接。
+              私钥导入和随附的交易服务仅支持 macOS。在本机访问真实账户需另行配置兼容的执行器，并通过 Nimi 连接。使用浏览器钱包也需要此连接。
             </p>
           )}
           <label className="pa-check">
@@ -1204,6 +1211,7 @@ export function Settings({
                 }}
               >
                 <option value="">尚未选择</option>
+                {missingRef && <option value={missingRef}>已保存的连接（暂不可用）</option>}
                 {s.connections.map((t) => (
                   <option key={t.targetRef} value={t.targetRef}>
                     {t.displayName} · {t.accountLabel || '交易执行器'}
@@ -1213,9 +1221,11 @@ export function Settings({
             </label>
             {s.connectionError && <p className="pa-form-error">{s.connectionError}</p>}
             <p className="pa-muted">
-              {s.connections.length
-                ? '保存所选连接后，可以读取账户的真实就绪状态。'
-                : '尚未发现符合交易协议的已连接执行器。模拟交易可以继续使用。'}
+              {connection === missingRef
+                ? '请在 Nimi 中检查原连接，再回到这里刷新。'
+                : s.connections.length
+                  ? '保存所选连接后，可以读取账户的真实就绪状态。'
+                  : '尚未发现符合交易协议的已连接执行器。模拟交易可以继续使用。'}
             </p>
             <Button
               type="button"

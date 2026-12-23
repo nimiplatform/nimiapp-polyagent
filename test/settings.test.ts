@@ -4,7 +4,7 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { EngineSnapshot } from '../src/polyagent/engine.js';
-import { newWorkspace } from '../src/polyagent/model.js';
+import { newWorkspace, type Workspace } from '../src/polyagent/model.js';
 
 // Load just the component for a static render. Node has no stylesheet loader.
 const styles = registerHooks({
@@ -17,18 +17,19 @@ const { Settings } = await import('../src/polyagent/App.js').finally(() => style
 
 const localService = { state: 'stopped', mode: null, url: null, message: '本机服务未启动' } as const;
 function settings(
-  mode: 'paper' | 'keychain' | 'wallet',
+  mode: 'paper' | 'keychain' | 'wallet' | Workspace,
   executor?: EngineSnapshot['executor'],
   paperOnly = false,
+  connections: EngineSnapshot['connections'] = [],
 ) {
-  const workspace = newWorkspace();
-  if (mode !== 'paper') {
+  const workspace = typeof mode === 'string' ? newWorkspace() : mode;
+  if (typeof mode === 'string' && mode !== 'paper') {
     workspace.mode = 'live';
     workspace.signingMethod = mode;
     workspace.connectionRef = 'saved';
   }
   const snapshot: EngineSnapshot = {
-    workspace, executor, agents: [], connections: [], account: null, quotes: {},
+    workspace, executor, agents: [], connections, account: null, quotes: {},
     busy: false, stage: '', error: '', agentError: '', connectionError: '',
   };
   const noCommands = async (): Promise<never> => assert.fail('unexpected command');
@@ -50,8 +51,35 @@ test('without a local service, keep paper and wallet options and explain the ext
     }
     if (mode === 'wallet') assert.match(html, /检查钱包连接/);
     if (mode === 'keychain') {
-      assert.match(html, /已保留原有的私钥签名设置/);
-      assert.doesNotMatch(html, /连接浏览器钱包|type="radio"[^>]*checked/);
+      assert.match(html, /type="radio"[^>]*checked[^>]*><span><b>外部执行器签名/);
+      assert.match(html, /value="saved" selected="">已保存的连接（暂不可用）/);
+      assert.doesNotMatch(html, /连接浏览器钱包/);
+    }
+    if (mode === 'paper') assert.doesNotMatch(html, /外部执行器签名/);
+  }
+});
+
+test('paper mode keeps the external signing choice and selects the original connection on return', () => {
+  const workspace = newWorkspace();
+  const connections = [
+    { targetRef: 'other', displayName: 'Other executor' },
+    { targetRef: 'saved', displayName: 'Original executor' },
+  ] as EngineSnapshot['connections'];
+  assert.match(settings(workspace, undefined, false, connections), /外部执行器签名/);
+  workspace.signingMethod = 'keychain';
+  workspace.connectionRef = 'saved';
+  for (const mode of ['live', 'paper', 'live'] as const) {
+    workspace.mode = mode;
+    const html = settings(workspace, undefined, false, connections);
+    assert.doesNotMatch(html, /导入私钥|签名私钥|Keychain|读取执行器配置|复制连接凭据|启动观察服务/);
+    if (mode === 'paper') {
+      assert.match(html, /type="radio"[^>]*checked[^>]*><span><b>模拟交易/);
+      assert.match(html, /外部执行器签名/);
+      assert.match(settings(workspace), /外部执行器签名/);
+    } else {
+      assert.match(html, /type="radio"[^>]*checked[^>]*><span><b>外部执行器签名/);
+      assert.match(html, /value="saved" selected="">Original executor/);
+      assert.doesNotMatch(html, /连接浏览器钱包|暂不可用/);
     }
   }
 });

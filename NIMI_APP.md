@@ -19,6 +19,8 @@ In Nimi Home, choose a text model that supports tool calls for the appointed Age
 
 Paper trading works on macOS and Windows. The bundled trading service and private key import require macOS Keychain. On Windows, reading a real account or trading live requires a separate compatible executor connected through Nimi, even with a browser wallet. Your saved mode and connections are preserved.
 
+If your Windows connection uses an external executor configured for automatic signing, select **External executor signing** (`外部执行器签名`) when returning from paper trading. Check the saved connection before you save. Saving does not start trading.
+
 - **Paper Trading (Default)**: Uses live Polymarket market and order-book data against an isolated virtual ledger with no wallet required and no real funds spent. Simulated fills and fee estimates are modeled assumptions, not exchange executions.
 - **Observation mode** uses an authorized connection to read real account balances and order statuses. In this mode the executor rejects trade submissions and financial writes.
 - **Live Trading**: Must be enabled separately in **Strategy & Connections** after starting the executor, granting trading permissions, and explicitly confirming per-order and exposure limits. Live mode never inherits paper cash or paper orders.
